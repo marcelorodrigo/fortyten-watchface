@@ -9,7 +9,7 @@ The watch face itself, distributed as `fortyten-watchface`; internally `FortyTen
 _Avoid_: Face, app, watchface (as a name)
 
 **Slot**:
-One of the six fixed regions of the screen that shows a single **Field**: top-left line 1, top-left line 2, center, bottom-left, bottom-right, and **Sub-window**.
+One of the seven fixed regions of the screen that shows a single **Field**: top-left line 1, top-left line 2, centre, bottom-left, bottom-right, bottom-centre, and **Sub-window**.
 _Avoid_: Complication, widget, cell, area
 
 **Field**:
