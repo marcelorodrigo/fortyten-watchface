@@ -88,6 +88,8 @@ function testValueFormatting(logger as Test.Logger) as Boolean {
     Test.assertEqual(FortyTenLogic.formatHeartRate(255), "--");
     Test.assertEqual(FortyTenLogic.formatTemperature(null), "--°");
     Test.assertEqual(FortyTenLogic.formatTemperature(-2), "-2°");
+    Test.assertEqual(FortyTenLogic.formatTemperature(21.4), "21°");
+    Test.assertEqual(FortyTenLogic.formatTemperature(21.6), "22°");
     return true;
 }
 
@@ -124,40 +126,46 @@ function testSlotBoxes(logger as Test.Logger) as Boolean {
     var width = 176;
     var height = 176;
     var cut = 40;
-    var subscreen = {:x => 113, :y => 1, :width => 62, :height => 62};
-    var boxes = FortyTenLogic.slotBoxes(width, height, subscreen);
-    Test.assertEqual(boxes.size(), FortyTenLogic.SLOT_COUNT);
+    var subscreens = [
+        {:x => 113, :y => 1, :width => 62, :height => 62},
+        {:x => 113, :y => 0, :width => 62, :height => 62}
+    ];
+    for (var s = 0; s < subscreens.size(); s++) {
+        var subscreen = subscreens[s];
+        var boxes = FortyTenLogic.slotBoxes(width, height, subscreen);
+        Test.assertEqual(boxes.size(), FortyTenLogic.SLOT_COUNT);
 
-    for (var i = 0; i < boxes.size(); i++) {
-        var box = boxes[i];
-        var x = box.get(:x) as Number;
-        var y = box.get(:y) as Number;
-        var w = box.get(:width) as Number;
-        var h = box.get(:height) as Number;
-        Test.assert(x >= 0 && y >= 0 && x + w <= width && y + h <= height);
-        if (i != FortyTenLogic.SLOT_SUB_WINDOW) {
-            // The Sub-window box is the circumscribed square of the top-right circle,
-            // which extends past the semi-octagon corner; the five content boxes must not.
-            Test.assert(_insideOctagon(box, width, height, cut));
-            Test.assert(!_rectanglesOverlap(box, subscreen));
+        for (var i = 0; i < boxes.size(); i++) {
+            var box = boxes[i];
+            var x = box.get(:x) as Number;
+            var y = box.get(:y) as Number;
+            var w = box.get(:width) as Number;
+            var h = box.get(:height) as Number;
+            Test.assert(x >= 0 && y >= 0 && x + w <= width && y + h <= height);
+            if (i != FortyTenLogic.SLOT_SUB_WINDOW) {
+                // The Sub-window box is the circumscribed square of the top-right circle,
+                // which extends past the semi-octagon corner; the five content boxes must not.
+                Test.assert(_insideOctagon(box, width, height, cut));
+                Test.assert(!_rectanglesOverlap(box, subscreen));
+            }
         }
-    }
 
-    var subWindow = boxes[FortyTenLogic.SLOT_SUB_WINDOW];
-    Test.assertEqual(subWindow.get(:x) as Number, 113);
-    Test.assertEqual(subWindow.get(:y) as Number, 1);
-    Test.assertEqual(subWindow.get(:width) as Number, 62);
-    Test.assertEqual(subWindow.get(:height) as Number, 62);
+        var subWindow = boxes[FortyTenLogic.SLOT_SUB_WINDOW];
+        Test.assertEqual(subWindow.get(:x) as Number, subscreen.get(:x) as Number);
+        Test.assertEqual(subWindow.get(:y) as Number, subscreen.get(:y) as Number);
+        Test.assertEqual(subWindow.get(:width) as Number, subscreen.get(:width) as Number);
+        Test.assertEqual(subWindow.get(:height) as Number, subscreen.get(:height) as Number);
 
-    for (var i = 0; i < boxes.size(); i++) {
-        if (i == FortyTenLogic.SLOT_SUB_WINDOW) {
-            continue;
-        }
-        for (var j = i + 1; j < boxes.size(); j++) {
-            if (j == FortyTenLogic.SLOT_SUB_WINDOW) {
+        for (var i = 0; i < boxes.size(); i++) {
+            if (i == FortyTenLogic.SLOT_SUB_WINDOW) {
                 continue;
             }
-            Test.assert(!_rectanglesOverlap(boxes[i], boxes[j]));
+            for (var j = i + 1; j < boxes.size(); j++) {
+                if (j == FortyTenLogic.SLOT_SUB_WINDOW) {
+                    continue;
+                }
+                Test.assert(!_rectanglesOverlap(boxes[i], boxes[j]));
+            }
         }
     }
     return true;
