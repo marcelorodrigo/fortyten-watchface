@@ -28,6 +28,7 @@ test: $(KEY)
 	@pkill -x simulator >/dev/null 2>&1 || true
 	@"$(SDK)/bin/connectiq" >/dev/null 2>&1 &
 	@sleep 3
+	@: > "$(TEST_APP).log"
 	@"$(SDK)/bin/monkeydo" "$(TEST_APP).prg" $(DEVICE) -t > "$(TEST_APP).log" 2>&1 & \
 		pid=$$!; waited=0; \
 		while kill -0 $$pid 2>/dev/null; do \

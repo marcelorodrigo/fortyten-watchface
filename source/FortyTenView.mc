@@ -184,7 +184,6 @@ class FortyTenView extends WatchUi.WatchFace {
             r = 1;
         }
         dc.setPenWidth(3);
-        dc.drawCircle(cx, cy, r);
         var progress = FortyTenLogic.goalProgress(steps, goal);
         if (progress > 0.0) {
             dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, 90, 90.0 - 360.0 * progress);
