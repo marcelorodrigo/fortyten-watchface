@@ -1,0 +1,162 @@
+import Toybox.Lang;
+import Toybox.Test;
+
+function _insideOctagon(box as Dictionary, width as Number, height as Number, cut as Number) as Boolean {
+    var x = box.get(:x) as Number;
+    var y = box.get(:y) as Number;
+    var w = box.get(:width) as Number;
+    var h = box.get(:height) as Number;
+    var right = x + w;
+    var bottom = y + h;
+    if (x < 0 || y < 0 || right > width || bottom > height) {
+        return false;
+    }
+    if (x + y < cut) {
+        return false;
+    }
+    if ((width - right) + y < cut) {
+        return false;
+    }
+    if (x + (height - bottom) < cut) {
+        return false;
+    }
+    if ((width - right) + (height - bottom) < cut) {
+        return false;
+    }
+    return true;
+}
+
+function _rectanglesOverlap(a as Dictionary, b as Dictionary) as Boolean {
+    var ax = a.get(:x) as Number;
+    var ay = a.get(:y) as Number;
+    var aw = a.get(:width) as Number;
+    var ah = a.get(:height) as Number;
+    var bx = b.get(:x) as Number;
+    var by = b.get(:y) as Number;
+    var bw = b.get(:width) as Number;
+    var bh = b.get(:height) as Number;
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+(:test)
+function testDateFormat(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.formatDate(4, 24, 12), "WED 24.12");
+    Test.assertEqual(FortyTenLogic.formatDate(1, 1, 2), "SUN 01.02");
+    Test.assertEqual(FortyTenLogic.formatDate(7, 9, 3), "SAT 09.03");
+    Test.assertEqual(FortyTenLogic.formatDate(null, 24, 12), "--");
+    Test.assertEqual(FortyTenLogic.formatDate(4, null, 12), "--");
+    Test.assertEqual(FortyTenLogic.formatDate(4, 24, null), "--");
+    Test.assertEqual(FortyTenLogic.formatDate(0, 24, 12), "--");
+    Test.assertEqual(FortyTenLogic.formatDate(4, 0, 0), "--");
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_DATE, {}), "--");
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_DATE, {
+        :dayOfWeek => 4,
+        :day => 24,
+        :month => 12
+    }), "WED 24.12");
+    return true;
+}
+
+(:test)
+function testPlaceholders(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.PLACEHOLDER, "--");
+    Test.assertEqual(FortyTenLogic.PLACEHOLDER_TEMPERATURE, "--°");
+    Test.assertEqual(FortyTenLogic.PLACEHOLDER_TIME, "--:--");
+    Test.assertEqual(FortyTenLogic.PLACEHOLDER_PERCENT, "--%");
+
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_STEPS, {}), "--");
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_HEART_RATE, {}), "--");
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_TEMPERATURE, {}), "--°");
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_TIME, {}), "--:--");
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_GOAL_RING, {}), "--%");
+    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_BLANK, {}), "");
+    return true;
+}
+
+(:test)
+function testValueFormatting(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.formatTime(21, 57), "21:57");
+    Test.assertEqual(FortyTenLogic.formatTime(9, 5), "09:05");
+    Test.assertEqual(FortyTenLogic.formatTime(null, 5), "--:--");
+    Test.assertEqual(FortyTenLogic.formatSteps(0), "0");
+    Test.assertEqual(FortyTenLogic.formatSteps(3261), "3261");
+    Test.assertEqual(FortyTenLogic.formatSteps(null), "--");
+    Test.assertEqual(FortyTenLogic.formatHeartRate(72), "72");
+    Test.assertEqual(FortyTenLogic.formatHeartRate(null), "--");
+    Test.assertEqual(FortyTenLogic.formatHeartRate(255), "--");
+    Test.assertEqual(FortyTenLogic.formatTemperature(null), "--°");
+    Test.assertEqual(FortyTenLogic.formatTemperature(-2), "-2°");
+    return true;
+}
+
+(:test)
+function testGoalRing(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.goalProgress(4000, 8000), 0.5);
+    Test.assertEqual(FortyTenLogic.goalProgress(9000, 8000), 1.0);
+    Test.assertEqual(FortyTenLogic.goalProgress(null, 8000), 0.0);
+    Test.assertEqual(FortyTenLogic.goalProgress(4000, null), 0.0);
+    Test.assertEqual(FortyTenLogic.goalProgress(4000, 0), 0.0);
+    Test.assertEqual(FortyTenLogic.formatGoalPercent(4000, 8000), "50%");
+    Test.assertEqual(FortyTenLogic.formatGoalPercent(3261, 8000), "41%");
+    Test.assertEqual(FortyTenLogic.formatGoalPercent(null, 8000), "--%");
+    Test.assertEqual(FortyTenLogic.formatGoalPercent(4000, null), "--%");
+    Test.assertEqual(FortyTenLogic.formatGoalPercent(4000, 0), "--%");
+    return true;
+}
+
+(:test)
+function testDefaultFields(logger as Test.Logger) as Boolean {
+    var fields = FortyTenLogic.defaultFields();
+    Test.assertEqual(fields.size(), FortyTenLogic.SLOT_COUNT);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_DATE);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_TOP_LEFT_2], FortyTenLogic.FIELD_TEMPERATURE);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_CENTRE], FortyTenLogic.FIELD_TIME);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_LEFT], FortyTenLogic.FIELD_STEPS);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_RIGHT], FortyTenLogic.FIELD_HEART_RATE);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_GOAL_RING);
+    return true;
+}
+
+(:test)
+function testSlotBoxes(logger as Test.Logger) as Boolean {
+    var width = 176;
+    var height = 176;
+    var cut = 40;
+    var subscreen = {:x => 113, :y => 1, :width => 62, :height => 62};
+    var boxes = FortyTenLogic.slotBoxes(width, height, subscreen);
+    Test.assertEqual(boxes.size(), FortyTenLogic.SLOT_COUNT);
+
+    for (var i = 0; i < boxes.size(); i++) {
+        var box = boxes[i];
+        var x = box.get(:x) as Number;
+        var y = box.get(:y) as Number;
+        var w = box.get(:width) as Number;
+        var h = box.get(:height) as Number;
+        Test.assert(x >= 0 && y >= 0 && x + w <= width && y + h <= height);
+        if (i != FortyTenLogic.SLOT_SUB_WINDOW) {
+            // The Sub-window box is the circumscribed square of the top-right circle,
+            // which extends past the semi-octagon corner; the five content boxes must not.
+            Test.assert(_insideOctagon(box, width, height, cut));
+            Test.assert(!_rectanglesOverlap(box, subscreen));
+        }
+    }
+
+    var subWindow = boxes[FortyTenLogic.SLOT_SUB_WINDOW];
+    Test.assertEqual(subWindow.get(:x) as Number, 113);
+    Test.assertEqual(subWindow.get(:y) as Number, 1);
+    Test.assertEqual(subWindow.get(:width) as Number, 62);
+    Test.assertEqual(subWindow.get(:height) as Number, 62);
+
+    for (var i = 0; i < boxes.size(); i++) {
+        if (i == FortyTenLogic.SLOT_SUB_WINDOW) {
+            continue;
+        }
+        for (var j = i + 1; j < boxes.size(); j++) {
+            if (j == FortyTenLogic.SLOT_SUB_WINDOW) {
+                continue;
+            }
+            Test.assert(!_rectanglesOverlap(boxes[i], boxes[j]));
+        }
+    }
+    return true;
+}

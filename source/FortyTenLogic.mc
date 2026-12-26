@@ -1,0 +1,206 @@
+import Toybox.Lang;
+import Toybox.Math;
+
+// Pure logic: no WatchUi or Dc imports so every rule is unit-testable.
+module FortyTenLogic {
+
+    const SLOT_TOP_LEFT_1 = 0;
+    const SLOT_TOP_LEFT_2 = 1;
+    const SLOT_CENTRE = 2;
+    const SLOT_BOTTOM_LEFT = 3;
+    const SLOT_BOTTOM_RIGHT = 4;
+    const SLOT_SUB_WINDOW = 5;
+    const SLOT_COUNT = 6;
+
+    const FIELD_BLANK = 0;
+    const FIELD_STEPS = 1;
+    const FIELD_HEART_RATE = 2;
+    const FIELD_DATE = 3;
+    const FIELD_TEMPERATURE = 4;
+    const FIELD_TIME = 5;
+    const FIELD_GOAL_RING = 6;
+
+    const PLACEHOLDER = "--";
+    const PLACEHOLDER_TEMPERATURE = "--°";
+    const PLACEHOLDER_TIME = "--:--";
+    const PLACEHOLDER_PERCENT = "--%";
+
+    const _WEEKDAYS = ["", "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+    function defaultFields() as Array<Number> {
+        return [
+            FIELD_DATE,
+            FIELD_TEMPERATURE,
+            FIELD_TIME,
+            FIELD_STEPS,
+            FIELD_HEART_RATE,
+            FIELD_GOAL_RING
+        ];
+    }
+
+    function formatDate(dayOfWeek as Number?, day as Number?, month as Number?) as String {
+        if (dayOfWeek == null || day == null || month == null ||
+            dayOfWeek < 1 || dayOfWeek > 7 ||
+            day < 1 || day > 31 ||
+            month < 1 || month > 12) {
+            return PLACEHOLDER;
+        }
+        var weekday = _WEEKDAYS[dayOfWeek] as String;
+        return Lang.format("$1$ $2$.$3$", [weekday, day.format("%02d"), month.format("%02d")]);
+    }
+
+    function formatTime(hour as Number?, minute as Number?) as String {
+        if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+            return PLACEHOLDER_TIME;
+        }
+        return Lang.format("$1$:$2$", [hour.format("%02d"), minute.format("%02d")]);
+    }
+
+    function formatSteps(steps as Number?) as String {
+        if (steps == null || steps < 0) {
+            return PLACEHOLDER;
+        }
+        return steps.format("%d");
+    }
+
+    function formatHeartRate(heartRate as Number?) as String {
+        if (heartRate == null || heartRate <= 0 || heartRate == 255) {
+            return PLACEHOLDER;
+        }
+        return heartRate.format("%d");
+    }
+
+    function formatTemperature(tempC as Numeric?) as String {
+        if (tempC == null) {
+            return PLACEHOLDER_TEMPERATURE;
+        }
+        var rounded = Math.round(tempC).toNumber();
+        return Lang.format("$1$°", [rounded.format("%d")]);
+    }
+
+    function goalProgress(steps as Number?, goal as Number?) as Float {
+        if (steps == null || goal == null || steps <= 0 || goal <= 0) {
+            return 0.0;
+        }
+        var progress = steps.toFloat() / goal.toFloat();
+        if (progress > 1.0) {
+            return 1.0;
+        }
+        return progress;
+    }
+
+    function formatGoalPercent(steps as Number?, goal as Number?) as String {
+        if (steps == null || goal == null || steps < 0 || goal <= 0) {
+            return PLACEHOLDER_PERCENT;
+        }
+        var percent = Math.round((steps.toFloat() * 100.0) / goal.toFloat()).toNumber();
+        return Lang.format("$1$%", [percent.format("%d")]);
+    }
+
+    function formatField(field as Number, snapshot as Dictionary) as String {
+        if (field == FIELD_BLANK) {
+            return "";
+        }
+        if (field == FIELD_DATE) {
+            return formatDate(
+                snapshot.get(:dayOfWeek) as Number?,
+                snapshot.get(:day) as Number?,
+                snapshot.get(:month) as Number?
+            );
+        }
+        if (field == FIELD_TIME) {
+            return formatTime(
+                snapshot.get(:hour) as Number?,
+                snapshot.get(:minute) as Number?
+            );
+        }
+        if (field == FIELD_STEPS) {
+            return formatSteps(snapshot.get(:steps) as Number?);
+        }
+        if (field == FIELD_HEART_RATE) {
+            return formatHeartRate(snapshot.get(:heartRate) as Number?);
+        }
+        if (field == FIELD_TEMPERATURE) {
+            return formatTemperature(snapshot.get(:temperature) as Numeric?);
+        }
+        if (field == FIELD_GOAL_RING) {
+            return formatGoalPercent(
+                snapshot.get(:steps) as Number?,
+                snapshot.get(:goal) as Number?
+            );
+        }
+        return PLACEHOLDER;
+    }
+
+    // Boxes come from the drawing surface size and the Sub-window bounding box;
+    // padding scales with the screen so a different resolution keeps the layout.
+    function slotBoxes(width as Number, height as Number, subscreen as Dictionary?) as Array<Dictionary> {
+        var pad = width / 16;
+        if (pad < 1) {
+            pad = 1;
+        }
+        var minSide = width < height ? width : height;
+        var corner = minSide / 4;
+        var lineHeight = height / 9;
+        if (lineHeight < 1) {
+            lineHeight = 1;
+        }
+        var gap = pad / 4;
+        if (gap < 1) {
+            gap = 1;
+        }
+
+        var sx = 0;
+        var sy = 0;
+        var sw = 0;
+        var sh = 0;
+        if (subscreen != null) {
+            sx = (subscreen.get(:x) as Number?) as Number;
+            sy = (subscreen.get(:y) as Number?) as Number;
+            sw = (subscreen.get(:width) as Number?) as Number;
+            sh = (subscreen.get(:height) as Number?) as Number;
+        } else {
+            sw = width / 3;
+            sh = height / 3;
+            sx = width - sw;
+            sy = 0;
+        }
+
+        var leftX = pad;
+        var leftWidth = sx - pad * 2;
+        if (leftWidth < 1) {
+            leftWidth = 1;
+        }
+        var line1Y = corner - leftX;
+        if (line1Y < pad) {
+            line1Y = pad;
+        }
+        var line2Y = line1Y + lineHeight + gap;
+
+        var bottomWidth = width / 2 - pad * 2;
+        if (bottomWidth < 1) {
+            bottomWidth = 1;
+        }
+        var bottomY = height - (corner - pad) - lineHeight;
+
+        var centreX = width / 8;
+        var centreWidth = width - centreX * 2;
+        var centreY = sy + sh + gap;
+        if (line2Y + lineHeight + gap > centreY) {
+            centreY = line2Y + lineHeight + gap;
+        }
+        var centreHeight = bottomY - gap - centreY;
+        if (centreHeight < 1) {
+            centreHeight = 1;
+        }
+
+        return [
+            {:x => leftX, :y => line1Y, :width => leftWidth, :height => lineHeight},
+            {:x => leftX, :y => line2Y, :width => leftWidth, :height => lineHeight},
+            {:x => centreX, :y => centreY, :width => centreWidth, :height => centreHeight},
+            {:x => pad, :y => bottomY, :width => bottomWidth, :height => lineHeight},
+            {:x => width - pad - bottomWidth, :y => bottomY, :width => bottomWidth, :height => lineHeight},
+            {:x => sx, :y => sy, :width => sw, :height => sh}
+        ];
+    }
+}
