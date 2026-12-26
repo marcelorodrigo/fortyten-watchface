@@ -7,9 +7,12 @@ Renders the real layout (date + weather top-left, big time centre, battery and
 sunrise bottom, steps in the 62 px sub-window) at 1x in 1-bit, once per variant.
 Fonts stand in for the final hand-authored 1-bit BMFont glyphs.
 
+Fonts come from macOS (`SF Compact Rounded`, `DIN …`) and Google Fonts under OFL
+(`prototype/fonts/`, downloaded for shape comparison only — no TTF ships).
 Run:  python3 prototype/font_preview.py
 Out:  prototype/out/variant-<name>.png  (actual size, 1-bit)
-      prototype/out/sheet.png           (all three at 3x for viewing)
+      prototype/out/sheet.png           (A/B/C at 3x)
+      prototype/out/sheet-modern.png    (D/E/F at 3x)
 """
 from pathlib import Path
 
@@ -20,10 +23,18 @@ OUT = Path(__file__).parent / "out"
 
 SMALL = "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"
 SMALL_B = "/System/Library/Fonts/Supplemental/DIN Alternate Bold.ttf"
+FONTS_DIR = Path(__file__).parent / "fonts"
 FONTS = {
     "A-condensed": ("/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf", None),
     "B-chunky": ("/System/Library/Fonts/Supplemental/DIN Alternate Bold.ttf", None),
     "C-rounded": ("/System/Library/Fonts/SFCompactRounded.ttf", "Heavy"),
+    "D-quicksand": (str(FONTS_DIR / "Quicksand[wght].ttf"), "Bold"),
+    "E-nunito": (str(FONTS_DIR / "Nunito[wght].ttf"), "ExtraBold"),
+    "F-fredoka": (str(FONTS_DIR / "Fredoka[wdth,wght].ttf"), "Bold"),
+}
+GROUPS = {
+    "sheet.png": ["A-condensed", "B-chunky", "C-rounded"],
+    "sheet-modern.png": ["D-quicksand", "E-nunito", "F-fredoka"],
 }
 
 
@@ -112,17 +123,7 @@ def render(font_path: str, variation) -> Image.Image:
     return img.convert("RGB")
 
 
-def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    print("PROTOTYPE: font variants for the Forty Ten big time digits")
-    tiles = []
-    for name, (path, variation) in FONTS.items():
-        im = render(path, variation)
-        x1 = (OUT / f"variant-{name}.png")
-        im.resize((W, H), Image.NEAREST).save(x1)
-        tiles.append((name, im))
-        print(f"  wrote {x1}")
-
+def write_sheet(tiles: list, filename: str) -> None:
     scale = 3
     pad = 16
     sheet = Image.new("RGB", (len(tiles) * (W * scale + pad) + pad, H * scale + pad * 2 + 24), (40, 40, 40))
@@ -132,8 +133,23 @@ def main() -> None:
         x = pad + i * (W * scale + pad)
         sheet.paste(im.resize((W * scale, H * scale), Image.NEAREST), (x, pad))
         sd.text((x + (W * scale) // 2, H * scale + pad + 10), name, font=label, fill=(230, 230, 230), anchor="mm")
-    sheet.save(OUT / "sheet.png")
-    print(f"  wrote {OUT / 'sheet.png'}")
+    sheet.save(OUT / filename)
+    print(f"  wrote {OUT / filename}")
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    print("PROTOTYPE: font variants for the Forty Ten big time digits")
+    rendered = {}
+    for name, (path, variation) in FONTS.items():
+        im = render(path, variation)
+        out = OUT / f"variant-{name}.png"
+        im.resize((W, H), Image.NEAREST).save(out)
+        rendered[name] = im
+        print(f"  wrote {out}")
+
+    for filename, names in GROUPS.items():
+        write_sheet([(n, rendered[n]) for n in names], filename)
 
 
 if __name__ == "__main__":
