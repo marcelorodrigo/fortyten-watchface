@@ -268,7 +268,7 @@ function testResolveSeconds(logger as Test.Logger) as Boolean {
     );
     Test.assertEqual(
         FortyTenLogic.resolveSeconds({FortyTenLogic.SETTING_SECONDS => 1}),
-        true
+        false
     );
     Test.assertEqual(
         FortyTenLogic.resolveSeconds({FortyTenLogic.SETTING_SECONDS => 0}),

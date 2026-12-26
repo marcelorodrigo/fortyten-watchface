@@ -153,11 +153,8 @@ module FortyTenLogic {
 
     function resolveSeconds(settings as Dictionary) as Boolean {
         var value = settings.get(SETTING_SECONDS);
-        if (value == true) {
-            return true;
-        }
-        if (value == 1) {
-            return true;
+        if (value instanceof Lang.Boolean) {
+            return value as Boolean;
         }
         return false;
     }
