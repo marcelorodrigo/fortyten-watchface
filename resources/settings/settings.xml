@@ -75,4 +75,10 @@
             <listEntry value="6">@Strings.fieldGoalRing</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.theme" title="@Strings.themeTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.themeNormal</listEntry>
+            <listEntry value="1">@Strings.themeInverted</listEntry>
+        </settingConfig>
+    </setting>
 </settings>

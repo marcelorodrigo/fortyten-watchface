@@ -19,4 +19,8 @@
     <string id="fieldCalories">Calories</string>
     <string id="fieldNotifications">Notification count</string>
     <string id="fieldGoalRing">Goal Ring</string>
+
+    <string id="themeTitle">Theme</string>
+    <string id="themeNormal">Normal</string>
+    <string id="themeInverted">Inverted</string>
 </strings>

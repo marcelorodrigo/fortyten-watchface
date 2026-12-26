@@ -234,6 +234,28 @@ function testResolveFields(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function testResolveTheme(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.resolveTheme({}), FortyTenLogic.THEME_NORMAL);
+    Test.assertEqual(
+        FortyTenLogic.resolveTheme({FortyTenLogic.SETTING_THEME => FortyTenLogic.THEME_NORMAL}),
+        FortyTenLogic.THEME_NORMAL
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveTheme({FortyTenLogic.SETTING_THEME => FortyTenLogic.THEME_INVERTED}),
+        FortyTenLogic.THEME_INVERTED
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveTheme({FortyTenLogic.SETTING_THEME => 99}),
+        FortyTenLogic.THEME_NORMAL
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveTheme({FortyTenLogic.SETTING_THEME => "bogus"}),
+        FortyTenLogic.THEME_NORMAL
+    );
+    return true;
+}
+
+(:test)
 function testSlotBoxes(logger as Test.Logger) as Boolean {
     var width = 176;
     var height = 176;
