@@ -5,4 +5,5 @@
     <property id="slotBottomRight" type="number">2</property>
     <property id="slotSubWindow" type="number">6</property>
     <property id="theme" type="number">0</property>
+    <property id="seconds" type="boolean">false</property>
 </properties>

@@ -33,6 +33,7 @@ module FortyTenLogic {
     const SETTING_BOTTOM_RIGHT = "slotBottomRight";
     const SETTING_SUB_WINDOW = "slotSubWindow";
     const SETTING_THEME = "theme";
+    const SETTING_SECONDS = "seconds";
 
     const THEME_NORMAL = 0;
     const THEME_INVERTED = 1;
@@ -150,6 +151,17 @@ module FortyTenLogic {
         return THEME_NORMAL;
     }
 
+    function resolveSeconds(settings as Dictionary) as Boolean {
+        var value = settings.get(SETTING_SECONDS);
+        if (value == true) {
+            return true;
+        }
+        if (value == 1) {
+            return true;
+        }
+        return false;
+    }
+
     function formatDate(dayOfWeek as Number?, day as Number?, month as Number?) as String {
         if (dayOfWeek == null || day == null || month == null ||
             dayOfWeek < 1 || dayOfWeek > 7 ||
@@ -166,6 +178,13 @@ module FortyTenLogic {
             return PLACEHOLDER_TIME;
         }
         return Lang.format("$1$:$2$", [hour.format("%02d"), minute.format("%02d")]);
+    }
+
+    function formatSeconds(second as Number?) as String {
+        if (second == null || second < 0 || second > 59) {
+            return PLACEHOLDER;
+        }
+        return second.format("%02d");
     }
 
     function formatSteps(steps as Number?) as String {
@@ -372,5 +391,30 @@ module FortyTenLogic {
             {:x => width - pad - bottomWidth, :y => bottomY, :width => bottomWidth, :height => lineHeight},
             {:x => sx, :y => sy, :width => sw, :height => sh}
         ];
+    }
+
+    // Small box right of the minute digits, clipped during partial updates.
+    function secondsBox(width as Number, height as Number, subscreen as Dictionary?) as Dictionary {
+        var centre = slotBoxes(width, height, subscreen)[SLOT_CENTRE] as Dictionary;
+        var pad = width / 16;
+        if (pad < 1) {
+            pad = 1;
+        }
+        var boxWidth = width / 8;
+        if (boxWidth < 1) {
+            boxWidth = 1;
+        }
+        var boxHeight = (centre.get(:height) as Number) / 3;
+        if (boxHeight < 1) {
+            boxHeight = 1;
+        }
+        var boxY = (centre.get(:y) as Number) +
+            ((centre.get(:height) as Number) - boxHeight) / 4;
+        return {
+            :x => width - pad - boxWidth,
+            :y => boxY,
+            :width => boxWidth,
+            :height => boxHeight
+        };
     }
 }
