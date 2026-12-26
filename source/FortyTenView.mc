@@ -313,7 +313,7 @@ class FortyTenView extends WatchUi.WatchFace {
         }
 
         dc.setClip(x, y, width, height);
-        _drawStat(dc, field, snapshot, x, y + height / 2, Graphics.FONT_SMALL, 14, width);
+        _drawStat(dc, field, snapshot, x, y + height / 2, Graphics.FONT_SMALL, 16, width);
         dc.clearClip();
     }
 
@@ -611,16 +611,20 @@ class FortyTenView extends WatchUi.WatchFace {
             );
             return;
         }
-        var iconSize = 14;
+        var iconSize = 16;
         if (iconSize > r) {
             iconSize = r;
         }
-        _drawFieldIcon(dc, field, snapshot, cx - iconSize / 2, cy - 11, iconSize);
+        _drawFieldIcon(dc, field, snapshot, cx - iconSize / 2, cy - iconSize + 1, iconSize);
         dc.setPenWidth(1);
+        var valueFont = Graphics.FONT_SMALL;
+        if (dc.getTextWidthInPixels(text, valueFont) > r * 2 - 12) {
+            valueFont = Graphics.FONT_TINY;
+        }
         dc.drawText(
             cx,
-            cy + 6,
-            Graphics.FONT_TINY,
+            cy + 8,
+            valueFont,
             text,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
