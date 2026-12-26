@@ -10,4 +10,8 @@ class FortyTenApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         return [new FortyTenView()];
     }
+
+    function onSettingsChanged() as Void {
+        WatchUi.requestUpdate();
+    }
 }
