@@ -17,6 +17,8 @@ class FortyTenView extends WatchUi.WatchFace {
     private var _ink as Number = Graphics.COLOR_WHITE;
     private var _background as Number = Graphics.COLOR_BLACK;
     private var _timeFont as FontResource;
+    private var _sensorCache as Dictionary? = null;
+    private var _sensorKey as Number? = null;
 
     function initialize() {
         WatchFace.initialize();
@@ -46,7 +48,7 @@ class FortyTenView extends WatchUi.WatchFace {
     private function _readSnapshot() as Dictionary {
         var clock = System.getClockTime();
         var date = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var info = ActivityMonitor.getInfo();
+        var sensors = _readSensors(((date.day * 24) + clock.hour) * 60 + clock.min);
         var stats = System.getSystemStats();
         var deviceSettings = System.getDeviceSettings();
         var weather = _readWeather();
@@ -58,12 +60,12 @@ class FortyTenView extends WatchUi.WatchFace {
             :dayOfWeek => date.day_of_week as Number,
             :day => date.day,
             :month => date.month as Number,
-            :steps => info.steps,
-            :goal => info.stepGoal,
-            :heartRate => _readHeartRate(),
+            :steps => sensors.get(:steps),
+            :goal => sensors.get(:goal),
+            :heartRate => sensors.get(:heartRate),
             :battery => stats.battery,
             :batteryDays => stats.batteryInDays,
-            :calories => info.calories,
+            :calories => sensors.get(:calories),
             :notifications => deviceSettings.notificationCount,
             :temperature => weather.get(:temperature),
             :condition => weather.get(:condition),
@@ -72,6 +74,22 @@ class FortyTenView extends WatchUi.WatchFace {
             :sunsetHour => sun.get(:sunsetHour),
             :sunsetMinute => sun.get(:sunsetMinute)
         };
+    }
+
+    private function _readSensors(key as Number) as Dictionary {
+        if (!FortyTenLogic.shouldRefreshSensors(_sensorKey, key)) {
+            return _sensorCache as Dictionary;
+        }
+        var info = ActivityMonitor.getInfo();
+        var sensors = {
+            :steps => info.steps,
+            :goal => info.stepGoal,
+            :heartRate => _readHeartRate(),
+            :calories => info.calories
+        };
+        _sensorKey = key;
+        _sensorCache = sensors;
+        return sensors;
     }
 
     private function _readWeather() as Dictionary {
@@ -438,8 +456,12 @@ class FortyTenView extends WatchUi.WatchFace {
     }
 
     function onEnterSleep() as Void {
+        // No timers or animations are started; Low Power redraws arrive once per minute.
     }
 
     function onExitSleep() as Void {
+        _sensorKey = null;
+        _sensorCache = null;
+        WatchUi.requestUpdate();
     }
 }

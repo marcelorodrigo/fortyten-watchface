@@ -293,6 +293,14 @@ function testFormatSeconds(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function testShouldRefreshSensors(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.shouldRefreshSensors(null, 100), true);
+    Test.assertEqual(FortyTenLogic.shouldRefreshSensors(100, 100), false);
+    Test.assertEqual(FortyTenLogic.shouldRefreshSensors(100, 101), true);
+    return true;
+}
+
+(:test)
 function testSecondsBox(logger as Test.Logger) as Boolean {
     var width = 176;
     var height = 176;
