@@ -11,9 +11,11 @@ class FortyTenView extends WatchUi.WatchFace {
     private var _fields as Array<Number> = [];
     private var _ink as Number = Graphics.COLOR_WHITE;
     private var _background as Number = Graphics.COLOR_BLACK;
+    private var _timeFont as FontResource;
 
     function initialize() {
         WatchFace.initialize();
+        _timeFont = WatchUi.loadResource(Rez.Fonts.TimeDigits) as FontResource;
         _fields = FortyTenLogic.defaultFields();
     }
 
@@ -84,7 +86,7 @@ class FortyTenView extends WatchUi.WatchFace {
             dc.drawText(
                 x + width / 2,
                 y + height / 2,
-                Graphics.FONT_NUMBER_HOT,
+                _timeFont,
                 FortyTenLogic.formatField(field, snapshot),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
             );
