@@ -34,7 +34,7 @@ module FortyTenLogic {
     const SETTING_RIGHT_1 = "slotRight1";
     const SETTING_RIGHT_2 = "slotRight2";
     const SETTING_RIGHT_3 = "slotRight3";
-    const SETTING_SUB_WINDOW = "slotSubWindow";
+    const SETTING_SUB_WINDOW = "subWindow";
     const SETTING_ARC_METRIC = "arcMetric";
     const SETTING_THEME = "theme";
     const SETTING_SECONDS = "seconds";

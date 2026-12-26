@@ -44,7 +44,7 @@
             <listEntry value="12">@Strings.fieldNotifications</listEntry>
         </settingConfig>
     </setting>
-    <setting propertyKey="@Properties.slotSubWindow" title="@Strings.slotSubWindowTitle">
+    <setting propertyKey="@Properties.subWindow" title="@Strings.slotSubWindowTitle">
         <settingConfig type="list">
             <listEntry value="0">@Strings.fieldBlank</listEntry>
             <listEntry value="1">@Strings.fieldSteps</listEntry>

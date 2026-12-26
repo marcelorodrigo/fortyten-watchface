@@ -13,7 +13,7 @@ One of the five fixed regions of the screen that shows a single **Field**: **Tim
 _Avoid_: Complication, widget, cell, area
 
 **Field**:
-The data item a **Slot** displays, chosen by the user in **Phone Settings** (blank, steps, battery %, battery days, heart rate, date, temperature, sunrise, sunset, calories, notification count, and in the **Sub-window** only the **Goal Ring**).
+The data item a **Slot** displays, chosen by the user in **Phone Settings** (blank, steps, battery %, battery days, heart rate, date, temperature, sunrise, sunset, calories, notification count, and in the **Sub-window** only the **Goal Ring**); the **Time** slot always shows the time.
 _Avoid_: Data point, metric, option, complication
 
 **Arc Metric**:

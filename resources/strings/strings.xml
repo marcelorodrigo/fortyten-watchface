@@ -5,7 +5,7 @@
     <string id="slotRight2Title">Right Row 2</string>
     <string id="slotRight3Title">Right Row 3</string>
     <string id="slotSubWindowTitle">Sub-window</string>
-    <string id="arcMetricTitle">Bezel Arc</string>
+    <string id="arcMetricTitle">Arc Metric</string>
     <string id="arcMetricBlank">Blank</string>
     <string id="arcMetricSteps">Steps goal</string>
     <string id="arcMetricBattery">Battery %</string>

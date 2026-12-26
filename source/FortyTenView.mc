@@ -312,7 +312,9 @@ class FortyTenView extends WatchUi.WatchFace {
             return;
         }
 
-        _drawStat(dc, field, snapshot, x, y + height / 2, 0, Graphics.FONT_SMALL, 14, width);
+        dc.setClip(x, y, width, height);
+        _drawStat(dc, field, snapshot, x, y + height / 2, Graphics.FONT_SMALL, 14, width);
+        dc.clearClip();
     }
 
     private function _drawTime(dc as Dc, box as Dictionary, snapshot as Dictionary) as Void {
@@ -345,14 +347,13 @@ class FortyTenView extends WatchUi.WatchFace {
         dc.drawText(x, minuteY, _timeFont, FortyTenLogic.formatMinute(minute), justify);
     }
 
-    // Draw an icon + value row. align: 0 = left, 1 = right, 2 = centre.
+    // Draw an icon + value row.
     private function _drawStat(
         dc as Dc,
         field as Number,
         snapshot as Dictionary,
-        anchorX as Number,
+        left as Number,
         centerY as Number,
-        align as Number,
         font as Graphics.FontType,
         iconSize as Number,
         maxWidth as Number
@@ -372,13 +373,6 @@ class FortyTenView extends WatchUi.WatchFace {
                 font = Graphics.FONT_TINY;
                 textWidth = tinyWidth;
             }
-        }
-        var groupWidth = iconSize + gap + textWidth;
-        var left = anchorX;
-        if (align == 1) {
-            left = anchorX - groupWidth;
-        } else if (align == 2) {
-            left = anchorX - groupWidth / 2;
         }
         _drawFieldIcon(dc, field, snapshot, left, centerY - iconSize / 2, iconSize);
         dc.setPenWidth(1);

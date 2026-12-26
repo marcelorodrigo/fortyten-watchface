@@ -2,7 +2,7 @@
     <property id="slotRight1" type="number">1</property>
     <property id="slotRight2" type="number">4</property>
     <property id="slotRight3" type="number">7</property>
-    <property id="slotSubWindow" type="number">2</property>
+    <property id="subWindow" type="number">2</property>
     <property id="arcMetric" type="number">1</property>
     <property id="theme" type="number">0</property>
     <property id="seconds" type="boolean">false</property>
