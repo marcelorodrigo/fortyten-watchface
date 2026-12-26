@@ -13,8 +13,12 @@ One of the six fixed regions of the screen that shows a single **Field**: top-le
 _Avoid_: Complication, widget, cell, area
 
 **Field**:
-The data item a **Slot** displays, chosen by the user in **Phone Settings** (blank, steps, battery %, battery days, heart rate, date, temperature, sunrise, sunset, calories, notification count).
+The data item a **Slot** displays, chosen by the user in **Phone Settings** (blank, steps, battery %, battery days, heart rate, date, temperature, sunrise, sunset, calories, notification count, and in the **Sub-window** only the **Goal Ring**).
 _Avoid_: Data point, metric, option, complication
+
+**Goal Ring**:
+The arc in the **Sub-window** showing progress toward the daily step goal, with the goal percentage as its centre text.
+_Avoid_: Step ring, progress circle, gauge
 
 **Sub-window**:
 The circular 62×62 region in the top-right corner of the Instinct 2 display, drawn on the same surface as the rest of the screen; a **Slot** like any other.
