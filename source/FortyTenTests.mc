@@ -123,7 +123,7 @@ function testDefaultFields(logger as Test.Logger) as Boolean {
 
 
 (:test)
-function testFormatRemainingFields(logger as Test.Logger) as Boolean {
+function testFormatBatteryCaloriesNotifications(logger as Test.Logger) as Boolean {
     Test.assertEqual(FortyTenLogic.formatBatteryPercent(78.4), "78%");
     Test.assertEqual(FortyTenLogic.formatBatteryPercent(100.0), "100%");
     Test.assertEqual(FortyTenLogic.formatBatteryPercent(0.0), "0%");

@@ -74,27 +74,18 @@ class FortyTenView extends WatchUi.WatchFace {
     }
 
     private function _readSettings() as Dictionary {
-        var settings = {};
-        settings.put(
+        var keys = [
             FortyTenLogic.SETTING_TOP_LEFT_1,
-            Application.Properties.getValue(FortyTenLogic.SETTING_TOP_LEFT_1)
-        );
-        settings.put(
             FortyTenLogic.SETTING_TOP_LEFT_2,
-            Application.Properties.getValue(FortyTenLogic.SETTING_TOP_LEFT_2)
-        );
-        settings.put(
             FortyTenLogic.SETTING_BOTTOM_LEFT,
-            Application.Properties.getValue(FortyTenLogic.SETTING_BOTTOM_LEFT)
-        );
-        settings.put(
             FortyTenLogic.SETTING_BOTTOM_RIGHT,
-            Application.Properties.getValue(FortyTenLogic.SETTING_BOTTOM_RIGHT)
-        );
-        settings.put(
-            FortyTenLogic.SETTING_SUB_WINDOW,
-            Application.Properties.getValue(FortyTenLogic.SETTING_SUB_WINDOW)
-        );
+            FortyTenLogic.SETTING_SUB_WINDOW
+        ];
+        var settings = {};
+        for (var i = 0; i < keys.size(); i++) {
+            var key = keys[i] as String;
+            settings.put(key, Application.Properties.getValue(key));
+        }
         return settings;
     }
 
