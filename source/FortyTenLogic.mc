@@ -159,8 +159,12 @@ module FortyTenLogic {
         return false;
     }
 
-    function shouldRefreshSensors(cachedMinute as Number?, currentMinute as Number) as Boolean {
-        return cachedMinute == null || cachedMinute != currentMinute;
+    function dataCacheKey(minute as Number, needsSun as Boolean) as Number {
+        return minute * 2 + (needsSun ? 1 : 0);
+    }
+
+    function shouldRefreshCache(cachedKey as Number?, currentKey as Number) as Boolean {
+        return cachedKey != currentKey;
     }
 
     function formatDate(dayOfWeek as Number?, day as Number?, month as Number?) as String {

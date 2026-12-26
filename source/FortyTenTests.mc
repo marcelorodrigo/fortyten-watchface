@@ -293,10 +293,15 @@ function testFormatSeconds(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testShouldRefreshSensors(logger as Test.Logger) as Boolean {
-    Test.assertEqual(FortyTenLogic.shouldRefreshSensors(null, 100), true);
-    Test.assertEqual(FortyTenLogic.shouldRefreshSensors(100, 100), false);
-    Test.assertEqual(FortyTenLogic.shouldRefreshSensors(100, 101), true);
+function testDataCache(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.dataCacheKey(100, false), 200);
+    Test.assertEqual(FortyTenLogic.dataCacheKey(100, true), 201);
+    Test.assert(
+        FortyTenLogic.dataCacheKey(100, false) != FortyTenLogic.dataCacheKey(101, false)
+    );
+    Test.assertEqual(FortyTenLogic.shouldRefreshCache(null, 200), true);
+    Test.assertEqual(FortyTenLogic.shouldRefreshCache(200, 200), false);
+    Test.assertEqual(FortyTenLogic.shouldRefreshCache(200, 201), true);
     return true;
 }
 
