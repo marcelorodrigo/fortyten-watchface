@@ -71,7 +71,9 @@ class FortyTenView extends WatchUi.WatchFace {
             :sunriseHour => data.get(:sunriseHour),
             :sunriseMinute => data.get(:sunriseMinute),
             :sunsetHour => data.get(:sunsetHour),
-            :sunsetMinute => data.get(:sunsetMinute)
+            :sunsetMinute => data.get(:sunsetMinute),
+            :activeMinutesWeek => data.get(:activeMinutesWeek),
+            :activeMinutesWeekGoal => data.get(:activeMinutesWeekGoal)
         };
     }
 
@@ -94,6 +96,7 @@ class FortyTenView extends WatchUi.WatchFace {
         var info = ActivityMonitor.getInfo();
         var weather = _readWeather();
         var sun = _readSunTimes(needsSun);
+        var activeWeek = info.activeMinutesWeek;
         var data = {
             :steps => info.steps,
             :goal => info.stepGoal,
@@ -104,7 +107,9 @@ class FortyTenView extends WatchUi.WatchFace {
             :sunriseHour => sun.get(:sunriseHour),
             :sunriseMinute => sun.get(:sunriseMinute),
             :sunsetHour => sun.get(:sunsetHour),
-            :sunsetMinute => sun.get(:sunsetMinute)
+            :sunsetMinute => sun.get(:sunsetMinute),
+            :activeMinutesWeek => activeWeek == null ? null : activeWeek.total,
+            :activeMinutesWeekGoal => info.activeMinutesWeekGoal
         };
         _cacheKey = key;
         _dataCache = data;
@@ -170,12 +175,11 @@ class FortyTenView extends WatchUi.WatchFace {
 
     private function _readSettings() as Dictionary {
         var keys = [
-            FortyTenLogic.SETTING_TOP_LEFT_1,
-            FortyTenLogic.SETTING_TOP_LEFT_2,
-            FortyTenLogic.SETTING_BOTTOM_LEFT,
-            FortyTenLogic.SETTING_BOTTOM_RIGHT,
-            FortyTenLogic.SETTING_BOTTOM_CENTRE,
+            FortyTenLogic.SETTING_RIGHT_1,
+            FortyTenLogic.SETTING_RIGHT_2,
+            FortyTenLogic.SETTING_RIGHT_3,
             FortyTenLogic.SETTING_SUB_WINDOW,
+            FortyTenLogic.SETTING_ARC_METRIC,
             FortyTenLogic.SETTING_THEME,
             FortyTenLogic.SETTING_SECONDS
         ];
@@ -192,12 +196,13 @@ class FortyTenView extends WatchUi.WatchFace {
         _fields = FortyTenLogic.resolveFields(settings);
         _showSeconds = FortyTenLogic.resolveSeconds(settings);
         _applyTheme(FortyTenLogic.resolveTheme(settings));
+        var arcMetric = FortyTenLogic.resolveArcMetric(settings);
         var snapshot = _readSnapshot();
         dc.clearClip();
         dc.setColor(_ink, _background);
         dc.clear();
         dc.setPenWidth(1);
-        _drawBezelArc(dc, snapshot);
+        _drawBezelArc(dc, snapshot, arcMetric);
         for (var i = 0; i < _boxes.size() && i < _fields.size(); i++) {
             _drawSlot(dc, i, _boxes[i], _fields[i], snapshot);
         }
@@ -237,7 +242,7 @@ class FortyTenView extends WatchUi.WatchFace {
         dc.drawText(
             x + width / 2,
             y + height / 2,
-            Graphics.FONT_TINY,
+            Graphics.FONT_XTINY,
             FortyTenLogic.formatSeconds(second),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
@@ -253,7 +258,7 @@ class FortyTenView extends WatchUi.WatchFace {
         }
     }
 
-    private function _drawBezelArc(dc as Dc, snapshot as Dictionary) as Void {
+    private function _drawBezelArc(dc as Dc, snapshot as Dictionary, arcMetric as Number) as Void {
         var width = dc.getWidth();
         var height = dc.getHeight();
         var cx = width / 2;
@@ -283,10 +288,7 @@ class FortyTenView extends WatchUi.WatchFace {
             var y2 = Math.round(cy - outer * Math.sin(rad)).toNumber();
             dc.drawLine(x1, y1, x2, y2);
         }
-        var progress = FortyTenLogic.goalProgress(
-            snapshot.get(:steps) as Number?,
-            snapshot.get(:goal) as Number?
-        );
+        var progress = FortyTenLogic.arcProgress(arcMetric, snapshot);
         if (progress > 0.0) {
             dc.setPenWidth(3);
             dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, start, start - sweep * progress);
@@ -300,29 +302,8 @@ class FortyTenView extends WatchUi.WatchFace {
         var width = box.get(:width) as Number;
         var height = box.get(:height) as Number;
 
-        if (slot == FortyTenLogic.SLOT_CENTRE) {
-            var timeText = FortyTenLogic.formatField(field, snapshot);
-            var timeX = x + width / 2;
-            if (_showSeconds && field == FortyTenLogic.FIELD_TIME) {
-                timeX -= 7; // leave room for seconds beside the minutes
-            }
-            if (field == FortyTenLogic.FIELD_TIME && timeText != FortyTenLogic.PLACEHOLDER_TIME) {
-                dc.drawText(
-                    timeX,
-                    y + height / 2,
-                    _timeFont,
-                    timeText,
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
-                );
-            } else {
-                dc.drawText(
-                    timeX,
-                    y + height / 2,
-                    Graphics.FONT_NUMBER_HOT,
-                    timeText,
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
-                );
-            }
+        if (slot == FortyTenLogic.SLOT_TIME) {
+            _drawTime(dc, box, snapshot);
             return;
         }
 
@@ -331,55 +312,37 @@ class FortyTenView extends WatchUi.WatchFace {
             return;
         }
 
-        if (slot == FortyTenLogic.SLOT_TOP_LEFT_1) {
-            var text = FortyTenLogic.formatField(field, snapshot);
-            if (text.length() == 0) {
-                return;
-            }
-            var font = Graphics.FONT_SMALL;
-            if (dc.getTextWidthInPixels(text, font) > width) {
-                font = Graphics.FONT_TINY;
-            }
+        _drawStat(dc, field, snapshot, x, y + height / 2, 0, Graphics.FONT_SMALL, 14, width);
+    }
+
+    private function _drawTime(dc as Dc, box as Dictionary, snapshot as Dictionary) as Void {
+        var x = (box.get(:x) as Number) + (box.get(:width) as Number) / 2;
+        var y = box.get(:y) as Number;
+        var height = box.get(:height) as Number;
+        var hourY = y + height / 4;
+        var minuteY = y + height * 3 / 4;
+        var hour = snapshot.get(:hour) as Number?;
+        var minute = snapshot.get(:minute) as Number?;
+        if (!FortyTenLogic.validTime(hour, minute)) {
             dc.drawText(
-                x + width / 2,
-                y + height / 2,
-                font,
-                text,
+                x,
+                hourY,
+                Graphics.FONT_NUMBER_HOT,
+                FortyTenLogic.PLACEHOLDER,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
             );
-            dc.setPenWidth(1);
-            dc.drawLine(x, y + height, x + width, y + height);
-            return;
-        }
-
-        if (slot == FortyTenLogic.SLOT_TOP_LEFT_2) {
-            _drawStat(
-                dc,
-                field,
-                snapshot,
-                x + 2,
-                y + height / 2,
-                0,
-                Graphics.FONT_SMALL,
-                16,
-                width - 2
+            dc.drawText(
+                x,
+                minuteY,
+                Graphics.FONT_NUMBER_HOT,
+                FortyTenLogic.PLACEHOLDER,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
             );
             return;
         }
-
-        if (slot == FortyTenLogic.SLOT_BOTTOM_LEFT) {
-            _drawStat(dc, field, snapshot, x, y + height / 2, 0, Graphics.FONT_TINY, 13, 0);
-            return;
-        }
-
-        if (slot == FortyTenLogic.SLOT_BOTTOM_RIGHT) {
-            _drawStat(dc, field, snapshot, x + width, y + height / 2, 1, Graphics.FONT_TINY, 13, 0);
-            return;
-        }
-
-        if (slot == FortyTenLogic.SLOT_BOTTOM_CENTRE) {
-            _drawStat(dc, field, snapshot, x + width / 2, y + height / 2, 2, Graphics.FONT_TINY, 13, 0);
-        }
+        var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.drawText(x, hourY, _timeFont, FortyTenLogic.formatHour(hour), justify);
+        dc.drawText(x, minuteY, _timeFont, FortyTenLogic.formatMinute(minute), justify);
     }
 
     // Draw an icon + value row. align: 0 = left, 1 = right, 2 = centre.

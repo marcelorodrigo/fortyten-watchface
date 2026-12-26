@@ -81,6 +81,23 @@ function testValueFormatting(logger as Test.Logger) as Boolean {
     Test.assertEqual(FortyTenLogic.formatTime(21, 57), "21:57");
     Test.assertEqual(FortyTenLogic.formatTime(9, 5), "09:05");
     Test.assertEqual(FortyTenLogic.formatTime(null, 5), "--:--");
+    Test.assertEqual(FortyTenLogic.formatHour(21), "21");
+    Test.assertEqual(FortyTenLogic.formatHour(9), "09");
+    Test.assertEqual(FortyTenLogic.formatHour(null), "--");
+    Test.assertEqual(FortyTenLogic.formatHour(24), "--");
+    Test.assertEqual(FortyTenLogic.formatHour(-1), "--");
+    Test.assertEqual(FortyTenLogic.formatMinute(57), "57");
+    Test.assertEqual(FortyTenLogic.formatMinute(5), "05");
+    Test.assertEqual(FortyTenLogic.formatMinute(null), "--");
+    Test.assertEqual(FortyTenLogic.formatMinute(60), "--");
+    Test.assertEqual(FortyTenLogic.formatMinute(-1), "--");
+    Test.assertEqual(FortyTenLogic.validTime(21, 57), true);
+    Test.assertEqual(FortyTenLogic.validTime(0, 0), true);
+    Test.assertEqual(FortyTenLogic.validTime(null, 57), false);
+    Test.assertEqual(FortyTenLogic.validTime(21, null), false);
+    Test.assertEqual(FortyTenLogic.validTime(24, 57), false);
+    Test.assertEqual(FortyTenLogic.validTime(21, 60), false);
+    Test.assertEqual(FortyTenLogic.validTime(-1, 57), false);
     Test.assertEqual(FortyTenLogic.formatSteps(0), "0");
     Test.assertEqual(FortyTenLogic.formatSteps(3261), "3261");
     Test.assertEqual(FortyTenLogic.formatSteps(null), "--");
@@ -113,16 +130,13 @@ function testGoalRing(logger as Test.Logger) as Boolean {
 function testDefaultFields(logger as Test.Logger) as Boolean {
     var fields = FortyTenLogic.defaultFields();
     Test.assertEqual(fields.size(), FortyTenLogic.SLOT_COUNT);
-    Test.assertEqual(fields[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_DATE);
-    Test.assertEqual(fields[FortyTenLogic.SLOT_TOP_LEFT_2], FortyTenLogic.FIELD_TEMPERATURE);
-    Test.assertEqual(fields[FortyTenLogic.SLOT_CENTRE], FortyTenLogic.FIELD_TIME);
-    Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_LEFT], FortyTenLogic.FIELD_STEPS);
-    Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_RIGHT], FortyTenLogic.FIELD_HEART_RATE);
-    Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
-    Test.assertEqual(fields[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_GOAL_RING);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_RIGHT_1], FortyTenLogic.FIELD_STEPS);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_RIGHT_2], FortyTenLogic.FIELD_TEMPERATURE);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_RIGHT_3], FortyTenLogic.FIELD_BATTERY_PERCENT);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_HEART_RATE);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_TIME], FortyTenLogic.FIELD_TIME);
     return true;
 }
-
 
 (:test)
 function testFormatBatteryCaloriesNotifications(logger as Test.Logger) as Boolean {
@@ -199,48 +213,101 @@ function testResolveFields(logger as Test.Logger) as Boolean {
     }
 
     var unknown = FortyTenLogic.resolveFields({
-        FortyTenLogic.SETTING_TOP_LEFT_1 => 999,
-        FortyTenLogic.SETTING_TOP_LEFT_2 => FortyTenLogic.FIELD_TIME,
+        FortyTenLogic.SETTING_RIGHT_1 => 999,
+        FortyTenLogic.SETTING_RIGHT_2 => FortyTenLogic.FIELD_TIME,
         FortyTenLogic.SETTING_SUB_WINDOW => "bogus"
     });
-    Test.assertEqual(unknown[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_DATE);
-    Test.assertEqual(unknown[FortyTenLogic.SLOT_TOP_LEFT_2], FortyTenLogic.FIELD_TEMPERATURE);
-    Test.assertEqual(unknown[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
-    Test.assertEqual(unknown[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_GOAL_RING);
+    Test.assertEqual(unknown[FortyTenLogic.SLOT_RIGHT_1], FortyTenLogic.FIELD_STEPS);
+    Test.assertEqual(unknown[FortyTenLogic.SLOT_RIGHT_2], FortyTenLogic.FIELD_TEMPERATURE);
+    Test.assertEqual(unknown[FortyTenLogic.SLOT_RIGHT_3], FortyTenLogic.FIELD_BATTERY_PERCENT);
+    Test.assertEqual(unknown[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_HEART_RATE);
+    Test.assertEqual(unknown[FortyTenLogic.SLOT_TIME], FortyTenLogic.FIELD_TIME);
 
     var forbiddenGoalRing = FortyTenLogic.resolveFields({
-        FortyTenLogic.SETTING_TOP_LEFT_1 => FortyTenLogic.FIELD_GOAL_RING,
-        FortyTenLogic.SETTING_TOP_LEFT_2 => FortyTenLogic.FIELD_GOAL_RING,
-        FortyTenLogic.SETTING_BOTTOM_LEFT => FortyTenLogic.FIELD_GOAL_RING,
-        FortyTenLogic.SETTING_BOTTOM_RIGHT => FortyTenLogic.FIELD_GOAL_RING,
-        FortyTenLogic.SETTING_BOTTOM_CENTRE => FortyTenLogic.FIELD_GOAL_RING
+        FortyTenLogic.SETTING_RIGHT_1 => FortyTenLogic.FIELD_GOAL_RING,
+        FortyTenLogic.SETTING_RIGHT_2 => FortyTenLogic.FIELD_GOAL_RING,
+        FortyTenLogic.SETTING_RIGHT_3 => FortyTenLogic.FIELD_GOAL_RING
     });
-    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_DATE);
-    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_TOP_LEFT_2], FortyTenLogic.FIELD_TEMPERATURE);
-    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_BOTTOM_LEFT], FortyTenLogic.FIELD_STEPS);
-    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_BOTTOM_RIGHT], FortyTenLogic.FIELD_HEART_RATE);
-    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
+    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_RIGHT_1], FortyTenLogic.FIELD_STEPS);
+    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_RIGHT_2], FortyTenLogic.FIELD_TEMPERATURE);
+    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_RIGHT_3], FortyTenLogic.FIELD_BATTERY_PERCENT);
 
-    var forbiddenTime = FortyTenLogic.resolveFields({
-        FortyTenLogic.SETTING_BOTTOM_CENTRE => FortyTenLogic.FIELD_TIME
+    var goalRingInSubWindow = FortyTenLogic.resolveFields({
+        FortyTenLogic.SETTING_SUB_WINDOW => FortyTenLogic.FIELD_GOAL_RING
     });
-    Test.assertEqual(forbiddenTime[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
+    Test.assertEqual(goalRingInSubWindow[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_GOAL_RING);
 
     var chosen = FortyTenLogic.resolveFields({
-        FortyTenLogic.SETTING_TOP_LEFT_1 => FortyTenLogic.FIELD_BLANK,
-        FortyTenLogic.SETTING_TOP_LEFT_2 => FortyTenLogic.FIELD_BATTERY_PERCENT,
-        FortyTenLogic.SETTING_BOTTOM_LEFT => FortyTenLogic.FIELD_BATTERY_DAYS,
-        FortyTenLogic.SETTING_BOTTOM_RIGHT => FortyTenLogic.FIELD_SUNRISE,
-        FortyTenLogic.SETTING_BOTTOM_CENTRE => FortyTenLogic.FIELD_CALORIES,
+        FortyTenLogic.SETTING_RIGHT_1 => FortyTenLogic.FIELD_BLANK,
+        FortyTenLogic.SETTING_RIGHT_2 => FortyTenLogic.FIELD_BATTERY_PERCENT,
+        FortyTenLogic.SETTING_RIGHT_3 => FortyTenLogic.FIELD_BATTERY_DAYS,
         FortyTenLogic.SETTING_SUB_WINDOW => FortyTenLogic.FIELD_SUNSET
     });
-    Test.assertEqual(chosen[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_BLANK);
-    Test.assertEqual(chosen[FortyTenLogic.SLOT_TOP_LEFT_2], FortyTenLogic.FIELD_BATTERY_PERCENT);
-    Test.assertEqual(chosen[FortyTenLogic.SLOT_CENTRE], FortyTenLogic.FIELD_TIME);
-    Test.assertEqual(chosen[FortyTenLogic.SLOT_BOTTOM_LEFT], FortyTenLogic.FIELD_BATTERY_DAYS);
-    Test.assertEqual(chosen[FortyTenLogic.SLOT_BOTTOM_RIGHT], FortyTenLogic.FIELD_SUNRISE);
-    Test.assertEqual(chosen[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_CALORIES);
+    Test.assertEqual(chosen[FortyTenLogic.SLOT_RIGHT_1], FortyTenLogic.FIELD_BLANK);
+    Test.assertEqual(chosen[FortyTenLogic.SLOT_RIGHT_2], FortyTenLogic.FIELD_BATTERY_PERCENT);
+    Test.assertEqual(chosen[FortyTenLogic.SLOT_RIGHT_3], FortyTenLogic.FIELD_BATTERY_DAYS);
     Test.assertEqual(chosen[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_SUNSET);
+    Test.assertEqual(chosen[FortyTenLogic.SLOT_TIME], FortyTenLogic.FIELD_TIME);
+    return true;
+}
+
+(:test)
+function testResolveArcMetric(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.resolveArcMetric({}), FortyTenLogic.ARC_STEPS);
+    Test.assertEqual(
+        FortyTenLogic.resolveArcMetric({FortyTenLogic.SETTING_ARC_METRIC => FortyTenLogic.ARC_BLANK}),
+        FortyTenLogic.ARC_BLANK
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveArcMetric({FortyTenLogic.SETTING_ARC_METRIC => FortyTenLogic.ARC_STEPS}),
+        FortyTenLogic.ARC_STEPS
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveArcMetric({FortyTenLogic.SETTING_ARC_METRIC => FortyTenLogic.ARC_BATTERY_PERCENT}),
+        FortyTenLogic.ARC_BATTERY_PERCENT
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveArcMetric({FortyTenLogic.SETTING_ARC_METRIC => FortyTenLogic.ARC_ACTIVE_MINUTES}),
+        FortyTenLogic.ARC_ACTIVE_MINUTES
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveArcMetric({FortyTenLogic.SETTING_ARC_METRIC => 99}),
+        FortyTenLogic.ARC_STEPS
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveArcMetric({FortyTenLogic.SETTING_ARC_METRIC => -1}),
+        FortyTenLogic.ARC_STEPS
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveArcMetric({FortyTenLogic.SETTING_ARC_METRIC => "bogus"}),
+        FortyTenLogic.ARC_STEPS
+    );
+    return true;
+}
+
+(:test)
+function testArcProgress(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_BLANK, {:steps => 4000, :goal => 8000}), 0.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_STEPS, {:steps => 4000, :goal => 8000}), 0.5);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_STEPS, {:steps => 9000, :goal => 8000}), 1.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_STEPS, {}), 0.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_BATTERY_PERCENT, {:battery => 50.0}), 0.5);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_BATTERY_PERCENT, {:battery => 0.0}), 0.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_BATTERY_PERCENT, {:battery => 100.0}), 1.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_BATTERY_PERCENT, {:battery => 120.0}), 1.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_BATTERY_PERCENT, {:battery => -5.0}), 0.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_BATTERY_PERCENT, {}), 0.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_ACTIVE_MINUTES, {
+        :activeMinutesWeek => 75,
+        :activeMinutesWeekGoal => 150
+    }), 0.5);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_ACTIVE_MINUTES, {
+        :activeMinutesWeek => 200,
+        :activeMinutesWeekGoal => 150
+    }), 1.0);
+    Test.assertEqual(FortyTenLogic.arcProgress(FortyTenLogic.ARC_ACTIVE_MINUTES, {
+        :activeMinutesWeek => 75
+    }), 0.0);
     return true;
 }
 
@@ -333,10 +400,32 @@ function testSecondsBox(logger as Test.Logger) as Boolean {
         Test.assert(_insideOctagon(box, width, height, cut));
         var slots = FortyTenLogic.slotBoxes(width, height, subscreen);
         for (var i = 0; i < slots.size(); i++) {
-            if (i == FortyTenLogic.SLOT_CENTRE) {
+            if (i == FortyTenLogic.SLOT_TIME) {
                 continue;
             }
             Test.assert(!_rectanglesOverlap(box, slots[i]));
+        }
+    }
+    return true;
+}
+
+(:debug)
+function _insideCircle(box as Dictionary, width as Number, height as Number, radius as Number) as Boolean {
+    var x = box.get(:x) as Number;
+    var y = box.get(:y) as Number;
+    var w = box.get(:width) as Number;
+    var h = box.get(:height) as Number;
+    var cx = width / 2;
+    var cy = height / 2;
+    var xs = [x, x + w];
+    var ys = [y, y + h];
+    for (var i = 0; i < 2; i++) {
+        for (var j = 0; j < 2; j++) {
+            var dx = (xs[i] as Number) - cx;
+            var dy = (ys[j] as Number) - cy;
+            if (dx * dx + dy * dy > radius * radius) {
+                return false;
+            }
         }
     }
     return true;
@@ -365,11 +454,15 @@ function testSlotBoxes(logger as Test.Logger) as Boolean {
             Test.assert(x >= 0 && y >= 0 && x + w <= width && y + h <= height);
             if (i != FortyTenLogic.SLOT_SUB_WINDOW) {
                 // The Sub-window box is the circumscribed square of the top-right circle,
-                // which extends past the semi-octagon corner; the five content boxes must not.
+                // which extends past the semi-octagon corner and the bezel arc.
                 Test.assert(_insideOctagon(box, width, height, cut));
+                Test.assert(_insideCircle(box, width, height, width / 2 - 7));
                 Test.assert(!_rectanglesOverlap(box, subscreen));
             }
         }
+
+        Test.assert(boxes[FortyTenLogic.SLOT_RIGHT_1].get(:y) as Number < boxes[FortyTenLogic.SLOT_RIGHT_2].get(:y) as Number);
+        Test.assert(boxes[FortyTenLogic.SLOT_RIGHT_2].get(:y) as Number < boxes[FortyTenLogic.SLOT_RIGHT_3].get(:y) as Number);
 
         var subWindow = boxes[FortyTenLogic.SLOT_SUB_WINDOW];
         Test.assertEqual(subWindow.get(:x) as Number, subscreen.get(:x) as Number);

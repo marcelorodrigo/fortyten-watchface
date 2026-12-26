@@ -9,12 +9,16 @@ The watch face itself, distributed as `fortyten-watchface`; internally `FortyTen
 _Avoid_: Face, app, watchface (as a name)
 
 **Slot**:
-One of the seven fixed regions of the screen that shows a single **Field**: top-left line 1, top-left line 2, centre, bottom-left, bottom-right, bottom-centre, and **Sub-window**.
+One of the five fixed regions of the screen that shows a single **Field**: **Time** (stacked on the left), **Sub-window**, or the three stacked right rows (Right Row 1, Right Row 2, Right Row 3).
 _Avoid_: Complication, widget, cell, area
 
 **Field**:
 The data item a **Slot** displays, chosen by the user in **Phone Settings** (blank, steps, battery %, battery days, heart rate, date, temperature, sunrise, sunset, calories, notification count, and in the **Sub-window** only the **Goal Ring**).
 _Avoid_: Data point, metric, option, complication
+
+**Arc Metric**:
+The metric the bezel arc fills toward, chosen in **Phone Settings**: blank, steps (against the daily step goal), battery % (against 100%), or activity minutes (against the weekly active-minutes goal).
+_Avoid_: Gauge, progress bar, ring
 
 **Goal Ring**:
 The arc in the **Sub-window** showing progress toward the daily step goal, with the goal percentage as its centre text.
@@ -29,7 +33,7 @@ The fixed stand-in a **Slot** shows when its **Field** has no data (`--`), so th
 _Avoid_: Fallback, default value, N/A
 
 **Phone Settings**:
-The user's configuration of **Slots**, **Theme**, date format, and seconds, edited in the Garmin Connect app and read by the watch face from its properties.
+The user's configuration of **Slots**, **Arc Metric**, **Theme**, and seconds, edited in the Garmin Connect app and read by the watch face from its properties.
 _Avoid_: App settings, menu, config
 
 **Theme**:

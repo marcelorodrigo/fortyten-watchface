@@ -1,12 +1,15 @@
 <strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
     <string id="appName">Forty Ten</string>
 
-    <string id="slotTopLeft1Title">Top-Left Line 1</string>
-    <string id="slotTopLeft2Title">Top-Left Line 2</string>
-    <string id="slotBottomLeftTitle">Bottom-Left</string>
-    <string id="slotBottomRightTitle">Bottom-Right</string>
-    <string id="slotBottomCentreTitle">Bottom-Centre</string>
+    <string id="slotRight1Title">Right Row 1</string>
+    <string id="slotRight2Title">Right Row 2</string>
+    <string id="slotRight3Title">Right Row 3</string>
     <string id="slotSubWindowTitle">Sub-window</string>
+    <string id="arcMetricTitle">Bezel Arc</string>
+    <string id="arcMetricBlank">Blank</string>
+    <string id="arcMetricSteps">Steps goal</string>
+    <string id="arcMetricBattery">Battery %</string>
+    <string id="arcMetricActiveMinutes">Activity minutes goal</string>
 
     <string id="fieldBlank">Blank</string>
     <string id="fieldSteps">Steps</string>

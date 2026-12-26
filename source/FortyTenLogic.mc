@@ -5,14 +5,12 @@ import Toybox.Weather;
 // Pure logic: no WatchUi or Dc imports so every rule is unit-testable.
 module FortyTenLogic {
 
-    const SLOT_TOP_LEFT_1 = 0;
-    const SLOT_TOP_LEFT_2 = 1;
-    const SLOT_CENTRE = 2;
-    const SLOT_BOTTOM_LEFT = 3;
-    const SLOT_BOTTOM_RIGHT = 4;
-    const SLOT_BOTTOM_CENTRE = 5;
-    const SLOT_SUB_WINDOW = 6;
-    const SLOT_COUNT = 7;
+    const SLOT_RIGHT_1 = 0;
+    const SLOT_RIGHT_2 = 1;
+    const SLOT_RIGHT_3 = 2;
+    const SLOT_SUB_WINDOW = 3;
+    const SLOT_TIME = 4;
+    const SLOT_COUNT = 5;
 
     const FIELD_BLANK = 0;
     const FIELD_STEPS = 1;
@@ -28,12 +26,16 @@ module FortyTenLogic {
     const FIELD_CALORIES = 11;
     const FIELD_NOTIFICATIONS = 12;
 
-    const SETTING_TOP_LEFT_1 = "slotTopLeft1";
-    const SETTING_TOP_LEFT_2 = "slotTopLeft2";
-    const SETTING_BOTTOM_LEFT = "slotBottomLeft";
-    const SETTING_BOTTOM_RIGHT = "slotBottomRight";
-    const SETTING_BOTTOM_CENTRE = "slotBottomCentre";
+    const ARC_BLANK = 0;
+    const ARC_STEPS = 1;
+    const ARC_BATTERY_PERCENT = 2;
+    const ARC_ACTIVE_MINUTES = 3;
+
+    const SETTING_RIGHT_1 = "slotRight1";
+    const SETTING_RIGHT_2 = "slotRight2";
+    const SETTING_RIGHT_3 = "slotRight3";
     const SETTING_SUB_WINDOW = "slotSubWindow";
+    const SETTING_ARC_METRIC = "arcMetric";
     const SETTING_THEME = "theme";
     const SETTING_SECONDS = "seconds";
 
@@ -77,13 +79,11 @@ module FortyTenLogic {
 
     function defaultFields() as Array<Number> {
         return [
-            FIELD_DATE,
-            FIELD_TEMPERATURE,
-            FIELD_TIME,
             FIELD_STEPS,
-            FIELD_HEART_RATE,
+            FIELD_TEMPERATURE,
             FIELD_BATTERY_PERCENT,
-            FIELD_GOAL_RING
+            FIELD_HEART_RATE,
+            FIELD_TIME
         ];
     }
 
@@ -92,33 +92,20 @@ module FortyTenLogic {
         return [
             _resolveField(
                 settings,
-                SETTING_TOP_LEFT_1,
-                defaults[SLOT_TOP_LEFT_1] as Number,
+                SETTING_RIGHT_1,
+                defaults[SLOT_RIGHT_1] as Number,
                 false
             ),
             _resolveField(
                 settings,
-                SETTING_TOP_LEFT_2,
-                defaults[SLOT_TOP_LEFT_2] as Number,
-                false
-            ),
-            defaults[SLOT_CENTRE] as Number,
-            _resolveField(
-                settings,
-                SETTING_BOTTOM_LEFT,
-                defaults[SLOT_BOTTOM_LEFT] as Number,
+                SETTING_RIGHT_2,
+                defaults[SLOT_RIGHT_2] as Number,
                 false
             ),
             _resolveField(
                 settings,
-                SETTING_BOTTOM_RIGHT,
-                defaults[SLOT_BOTTOM_RIGHT] as Number,
-                false
-            ),
-            _resolveField(
-                settings,
-                SETTING_BOTTOM_CENTRE,
-                defaults[SLOT_BOTTOM_CENTRE] as Number,
+                SETTING_RIGHT_3,
+                defaults[SLOT_RIGHT_3] as Number,
                 false
             ),
             _resolveField(
@@ -126,7 +113,8 @@ module FortyTenLogic {
                 SETTING_SUB_WINDOW,
                 defaults[SLOT_SUB_WINDOW] as Number,
                 true
-            )
+            ),
+            defaults[SLOT_TIME] as Number
         ];
     }
 
@@ -151,6 +139,18 @@ module FortyTenLogic {
             return defaultField;
         }
         return field;
+    }
+
+    function resolveArcMetric(settings as Dictionary) as Number {
+        var value = settings.get(SETTING_ARC_METRIC);
+        if (!(value instanceof Number)) {
+            return ARC_STEPS;
+        }
+        var metric = value as Number;
+        if (metric < ARC_BLANK || metric > ARC_ACTIVE_MINUTES) {
+            return ARC_STEPS;
+        }
+        return metric;
     }
 
     function resolveTheme(settings as Dictionary) as Number {
@@ -187,11 +187,32 @@ module FortyTenLogic {
         return Lang.format("$1$ $2$.$3$", [weekday, day.format("%02d"), month.format("%02d")]);
     }
 
-    function formatTime(hour as Number?, minute as Number?) as String {
+    function validTime(hour as Number?, minute as Number?) as Boolean {
         if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+            return false;
+        }
+        return true;
+    }
+
+    function formatHour(hour as Number?) as String {
+        if (hour == null || hour < 0 || hour > 23) {
+            return PLACEHOLDER;
+        }
+        return hour.format("%02d");
+    }
+
+    function formatMinute(minute as Number?) as String {
+        if (minute == null || minute < 0 || minute > 59) {
+            return PLACEHOLDER;
+        }
+        return minute.format("%02d");
+    }
+
+    function formatTime(hour as Number?, minute as Number?) as String {
+        if (!validTime(hour, minute)) {
             return PLACEHOLDER_TIME;
         }
-        return Lang.format("$1$:$2$", [hour.format("%02d"), minute.format("%02d")]);
+        return Lang.format("$1$:$2$", [formatHour(hour), formatMinute(minute)]);
     }
 
     function formatSeconds(second as Number?) as String {
@@ -266,6 +287,36 @@ module FortyTenLogic {
             return 1.0;
         }
         return progress;
+    }
+
+    function arcProgress(metric as Number, snapshot as Dictionary) as Float {
+        if (metric == ARC_STEPS) {
+            return goalProgress(
+                snapshot.get(:steps) as Number?,
+                snapshot.get(:goal) as Number?
+            );
+        }
+        if (metric == ARC_BATTERY_PERCENT) {
+            return _percentProgress(snapshot.get(:battery) as Numeric?);
+        }
+        if (metric == ARC_ACTIVE_MINUTES) {
+            return goalProgress(
+                snapshot.get(:activeMinutesWeek) as Number?,
+                snapshot.get(:activeMinutesWeekGoal) as Number?
+            );
+        }
+        return 0.0;
+    }
+
+    function _percentProgress(percent as Numeric?) as Float {
+        if (percent == null || percent <= 0) {
+            return 0.0;
+        }
+        var value = percent.toFloat();
+        if (value > 100.0) {
+            return 1.0;
+        }
+        return value / 100.0;
     }
 
     function formatGoalPercent(steps as Number?, goal as Number?) as String {
@@ -364,17 +415,15 @@ module FortyTenLogic {
         }
 
         return [
-            {:x => 40 * u, :y => 0 * v, :width => 64 * u, :height => 18 * v},
-            {:x => 38 * u, :y => 22 * v, :width => 74 * u, :height => 20 * v},
-            {:x => 36 * u, :y => 69 * v, :width => 104 * u, :height => 42 * v},
-            {:x => 40 * u, :y => 125 * v, :width => 48 * u, :height => 18 * v},
-            {:x => 92 * u, :y => 125 * v, :width => 44 * u, :height => 18 * v},
-            {:x => 64 * u, :y => 144 * v, :width => 48 * u, :height => 16 * v},
-            {:x => sx, :y => sy, :width => sw, :height => sh}
+            {:x => 110 * u, :y => 64 * v, :width => 44 * u, :height => 22 * v},
+            {:x => 110 * u, :y => 86 * v, :width => 44 * u, :height => 22 * v},
+            {:x => 110 * u, :y => 108 * v, :width => 44 * u, :height => 22 * v},
+            {:x => sx, :y => sy, :width => sw, :height => sh},
+            {:x => 26 * u, :y => 48 * v, :width => 80 * u, :height => 82 * v}
         ];
     }
 
-    // Seconds sit to the right of the centred time, clipped during partial updates.
+    // Seconds sit under the minutes, clipped during partial updates.
     function secondsBox(width as Number, height as Number, subscreen as Dictionary?) as Dictionary {
         var u = width / 176;
         if (u < 1) {
@@ -385,9 +434,9 @@ module FortyTenLogic {
             v = 1;
         }
         return {
-            :x => 131 * u,
-            :y => 87 * v,
-            :width => 20 * u,
+            :x => 52 * u,
+            :y => 130 * v,
+            :width => 28 * u,
             :height => 14 * v
         };
     }
