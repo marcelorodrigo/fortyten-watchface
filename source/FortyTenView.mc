@@ -313,7 +313,7 @@ class FortyTenView extends WatchUi.WatchFace {
         }
 
         dc.setClip(x, y, width, height);
-        _drawStat(dc, field, snapshot, x, y + height / 2, Graphics.FONT_SMALL, 14, width);
+        _drawStat(dc, field, snapshot, x, y + height / 2, 16, width);
         dc.clearClip();
     }
 
@@ -347,6 +347,13 @@ class FortyTenView extends WatchUi.WatchFace {
         dc.drawText(x, minuteY, _timeFont, FortyTenLogic.formatMinute(minute), justify);
     }
 
+    private function _fitValueFont(dc as Dc, text as String, maxWidth as Number) as Graphics.FontType {
+        if (dc.getTextWidthInPixels(text, Graphics.FONT_SMALL) <= maxWidth) {
+            return Graphics.FONT_SMALL;
+        }
+        return Graphics.FONT_TINY;
+    }
+
     // Draw an icon + value row.
     private function _drawStat(
         dc as Dc,
@@ -354,7 +361,6 @@ class FortyTenView extends WatchUi.WatchFace {
         snapshot as Dictionary,
         left as Number,
         centerY as Number,
-        font as Graphics.FontType,
         iconSize as Number,
         maxWidth as Number
     ) as Void {
@@ -366,14 +372,7 @@ class FortyTenView extends WatchUi.WatchFace {
             return;
         }
         var gap = 4;
-        var textWidth = dc.getTextWidthInPixels(text, font);
-        if (maxWidth > 0 && iconSize + gap + textWidth > maxWidth) {
-            var tinyWidth = dc.getTextWidthInPixels(text, Graphics.FONT_TINY);
-            if (tinyWidth < textWidth) {
-                font = Graphics.FONT_TINY;
-                textWidth = tinyWidth;
-            }
-        }
+        var font = _fitValueFont(dc, text, maxWidth - iconSize - gap);
         _drawFieldIcon(dc, field, snapshot, left, centerY - iconSize / 2, iconSize);
         dc.setPenWidth(1);
         dc.drawText(
@@ -601,26 +600,27 @@ class FortyTenView extends WatchUi.WatchFace {
         if (text.length() == 0) {
             return;
         }
+        var valueFont = _fitValueFont(dc, text, r * 2 - 12);
         if (field == FortyTenLogic.FIELD_DATE || field == FortyTenLogic.FIELD_TIME) {
             dc.drawText(
                 cx,
                 cy,
-                Graphics.FONT_TINY,
+                valueFont,
                 text,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
             );
             return;
         }
-        var iconSize = 14;
+        var iconSize = 16;
         if (iconSize > r) {
             iconSize = r;
         }
-        _drawFieldIcon(dc, field, snapshot, cx - iconSize / 2, cy - 11, iconSize);
+        _drawFieldIcon(dc, field, snapshot, cx - iconSize / 2, cy - iconSize + 1, iconSize);
         dc.setPenWidth(1);
         dc.drawText(
             cx,
-            cy + 6,
-            Graphics.FONT_TINY,
+            cy + 8,
+            valueFont,
             text,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
@@ -654,11 +654,12 @@ class FortyTenView extends WatchUi.WatchFace {
             "GOAL",
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
+        var percent = FortyTenLogic.formatGoalPercent(steps, goal);
         dc.drawText(
             cx,
             cy + 4,
-            Graphics.FONT_TINY,
-            FortyTenLogic.formatGoalPercent(steps, goal),
+            _fitValueFont(dc, percent, outerRadius * 2 - 12),
+            percent,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
     }

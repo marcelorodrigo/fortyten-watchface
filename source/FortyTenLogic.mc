@@ -415,11 +415,11 @@ module FortyTenLogic {
         }
 
         return [
-            {:x => 110 * u, :y => 64 * v, :width => 44 * u, :height => 22 * v},
-            {:x => 110 * u, :y => 86 * v, :width => 44 * u, :height => 22 * v},
-            {:x => 110 * u, :y => 108 * v, :width => 44 * u, :height => 22 * v},
+            {:x => 96 * u, :y => 70 * v, :width => 50 * u, :height => 22 * v},
+            {:x => 96 * u, :y => 94 * v, :width => 50 * u, :height => 22 * v},
+            {:x => 96 * u, :y => 118 * v, :width => 50 * u, :height => 22 * v},
             {:x => sx, :y => sy, :width => sw, :height => sh},
-            {:x => 26 * u, :y => 48 * v, :width => 80 * u, :height => 82 * v}
+            {:x => 22 * u, :y => 44 * v, :width => 68 * u, :height => 86 * v}
         ];
     }
 
@@ -434,7 +434,7 @@ module FortyTenLogic {
             v = 1;
         }
         return {
-            :x => 52 * u,
+            :x => 42 * u,
             :y => 130 * v,
             :width => 28 * u,
             :height => 14 * v

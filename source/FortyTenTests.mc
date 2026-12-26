@@ -399,6 +399,11 @@ function testSecondsBox(logger as Test.Logger) as Boolean {
         Test.assert((box.get(:height) as Number) > 0);
         Test.assert(_insideOctagon(box, width, height, cut));
         var slots = FortyTenLogic.slotBoxes(width, height, subscreen);
+        var time = slots[FortyTenLogic.SLOT_TIME];
+        Test.assertEqual(
+            (box.get(:x) as Number) + (box.get(:width) as Number) / 2,
+            (time.get(:x) as Number) + (time.get(:width) as Number) / 2
+        );
         for (var i = 0; i < slots.size(); i++) {
             if (i == FortyTenLogic.SLOT_TIME) {
                 continue;
@@ -469,6 +474,24 @@ function testSlotBoxes(logger as Test.Logger) as Boolean {
         Test.assertEqual(subWindow.get(:y) as Number, subscreen.get(:y) as Number);
         Test.assertEqual(subWindow.get(:width) as Number, subscreen.get(:width) as Number);
         Test.assertEqual(subWindow.get(:height) as Number, subscreen.get(:height) as Number);
+
+        var time = boxes[FortyTenLogic.SLOT_TIME];
+        var timeCentre = (time.get(:x) as Number) + (time.get(:width) as Number) / 2;
+        Test.assert(timeCentre <= width / 3);
+
+        var row1 = boxes[FortyTenLogic.SLOT_RIGHT_1];
+        var row2 = boxes[FortyTenLogic.SLOT_RIGHT_2];
+        var row3 = boxes[FortyTenLogic.SLOT_RIGHT_3];
+        Test.assert((row1.get(:width) as Number) >= 50);
+        Test.assert(
+            (row1.get(:y) as Number) >=
+            (subscreen.get(:y) as Number) + (subscreen.get(:height) as Number) + 6
+        );
+        Test.assert((row2.get(:y) as Number) - (row1.get(:y) as Number) >= 24);
+        Test.assertEqual(
+            (row2.get(:y) as Number) - (row1.get(:y) as Number),
+            (row3.get(:y) as Number) - (row2.get(:y) as Number)
+        );
 
         for (var i = 0; i < boxes.size(); i++) {
             if (i == FortyTenLogic.SLOT_SUB_WINDOW) {
