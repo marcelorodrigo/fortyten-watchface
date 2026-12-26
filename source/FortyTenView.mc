@@ -85,6 +85,17 @@ class FortyTenView extends WatchUi.WatchFace {
             :sunsetHour => null,
             :sunsetMinute => null
         };
+        var needed = false;
+        for (var i = 0; i < _fields.size(); i++) {
+            var field = _fields[i];
+            if (field == FortyTenLogic.FIELD_SUNRISE || field == FortyTenLogic.FIELD_SUNSET) {
+                needed = true;
+                break;
+            }
+        }
+        if (!needed) {
+            return result;
+        }
         var positionInfo = Position.getInfo();
         if (positionInfo == null) {
             return result;
@@ -94,19 +105,21 @@ class FortyTenView extends WatchUi.WatchFace {
             return result;
         }
         var now = Time.now();
-        var sunrise = Weather.getSunrise(location, now);
-        if (sunrise != null) {
-            var sunriseInfo = Gregorian.info(sunrise, Time.FORMAT_SHORT);
-            result.put(:sunriseHour, sunriseInfo.hour);
-            result.put(:sunriseMinute, sunriseInfo.min);
-        }
-        var sunset = Weather.getSunset(location, now);
-        if (sunset != null) {
-            var sunsetInfo = Gregorian.info(sunset, Time.FORMAT_SHORT);
-            result.put(:sunsetHour, sunsetInfo.hour);
-            result.put(:sunsetMinute, sunsetInfo.min);
-        }
+        var sunrise = _sunTime(Weather.getSunrise(location, now));
+        result.put(:sunriseHour, sunrise[0]);
+        result.put(:sunriseMinute, sunrise[1]);
+        var sunset = _sunTime(Weather.getSunset(location, now));
+        result.put(:sunsetHour, sunset[0]);
+        result.put(:sunsetMinute, sunset[1]);
         return result;
+    }
+
+    private function _sunTime(moment as Time.Moment?) as Array<Number?> {
+        if (moment == null) {
+            return [null, null];
+        }
+        var info = Gregorian.info(moment, Time.FORMAT_SHORT);
+        return [info.hour, info.min];
     }
 
     private function _readHeartRate() as Number? {

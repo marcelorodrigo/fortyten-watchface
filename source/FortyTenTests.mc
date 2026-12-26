@@ -175,9 +175,16 @@ function testWeather(logger as Test.Logger) as Boolean {
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_RAIN), FortyTenLogic.WEATHER_ICON_RAIN);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_SNOW), FortyTenLogic.WEATHER_ICON_SNOW);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_HAIL), FortyTenLogic.WEATHER_ICON_SNOW);
+    Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_CLOUDY_CHANCE_OF_SNOW), FortyTenLogic.WEATHER_ICON_SNOW);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_THUNDERSTORMS), FortyTenLogic.WEATHER_ICON_STORM);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_WINDY), FortyTenLogic.WEATHER_ICON_WIND);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_FOG), FortyTenLogic.WEATHER_ICON_FOG);
+    for (var condition = 0; condition <= Weather.CONDITION_UNKNOWN; condition++) {
+        var kind = FortyTenLogic.weatherIcon(condition);
+        Test.assert(kind >= FortyTenLogic.WEATHER_ICON_GENERIC && kind <= FortyTenLogic.WEATHER_ICON_FOG);
+    }
+    Test.assertEqual(FortyTenLogic.weatherIcon(-1), FortyTenLogic.WEATHER_ICON_GENERIC);
+    Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_UNKNOWN + 1), FortyTenLogic.WEATHER_ICON_GENERIC);
     return true;
 }
 
