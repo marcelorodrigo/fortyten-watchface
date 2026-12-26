@@ -46,9 +46,10 @@ class FortyTenView extends WatchUi.WatchFace {
     }
 
     private function _readSnapshot() as Dictionary {
+        var now = Time.now();
         var clock = System.getClockTime();
-        var date = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var sensors = _readSensors(((date.day * 24) + clock.hour) * 60 + clock.min);
+        var date = Gregorian.info(now, Time.FORMAT_SHORT);
+        var sensors = _readSensors(now.value() / 60);
         var stats = System.getSystemStats();
         var deviceSettings = System.getDeviceSettings();
         var weather = _readWeather();
@@ -76,8 +77,9 @@ class FortyTenView extends WatchUi.WatchFace {
         };
     }
 
-    private function _readSensors(key as Number) as Dictionary {
-        if (!FortyTenLogic.shouldRefreshSensors(_sensorKey, key)) {
+    // Cached per minute; onExitSleep clears it on wrist raise.
+    private function _readSensors(minute as Number) as Dictionary {
+        if (!FortyTenLogic.shouldRefreshSensors(_sensorKey, minute)) {
             return _sensorCache as Dictionary;
         }
         var info = ActivityMonitor.getInfo();
@@ -87,7 +89,7 @@ class FortyTenView extends WatchUi.WatchFace {
             :heartRate => _readHeartRate(),
             :calories => info.calories
         };
-        _sensorKey = key;
+        _sensorKey = minute;
         _sensorCache = sensors;
         return sensors;
     }
@@ -462,6 +464,7 @@ class FortyTenView extends WatchUi.WatchFace {
     function onExitSleep() as Void {
         _sensorKey = null;
         _sensorCache = null;
+        _readSensors(Time.now().value() / 60);
         WatchUi.requestUpdate();
     }
 }
