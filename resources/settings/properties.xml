@@ -1,10 +1,9 @@
 <properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
-    <property id="slotTopLeft1" type="number">3</property>
-    <property id="slotTopLeft2" type="number">4</property>
-    <property id="slotBottomLeft" type="number">1</property>
-    <property id="slotBottomRight" type="number">2</property>
-    <property id="slotBottomCentre" type="number">7</property>
-    <property id="slotSubWindow" type="number">6</property>
+    <property id="slotRight1" type="number">1</property>
+    <property id="slotRight2" type="number">4</property>
+    <property id="slotRight3" type="number">7</property>
+    <property id="subWindow" type="number">2</property>
+    <property id="arcMetric" type="number">1</property>
     <property id="theme" type="number">0</property>
     <property id="seconds" type="boolean">false</property>
 </properties>
