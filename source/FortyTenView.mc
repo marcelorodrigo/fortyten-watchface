@@ -232,7 +232,7 @@ class FortyTenView extends WatchUi.WatchFace {
             var timeText = FortyTenLogic.formatField(field, snapshot);
             var timeX = x + width / 2;
             if (_showSeconds && field == FortyTenLogic.FIELD_TIME) {
-                timeX -= width / 32;
+                timeX -= width / 32; // leave room for seconds beside the minutes
             }
             if (field == FortyTenLogic.FIELD_TIME && timeText != FortyTenLogic.PLACEHOLDER_TIME) {
                 dc.drawText(
