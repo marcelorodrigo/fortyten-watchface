@@ -137,15 +137,10 @@ function testFormatBatteryCaloriesNotifications(logger as Test.Logger) as Boolea
     Test.assertEqual(FortyTenLogic.formatBatteryDays(null), "--");
     Test.assertEqual(FortyTenLogic.formatBatteryDays(-1.0), "--");
 
-    Test.assertEqual(FortyTenLogic.formatCalories(420), "420");
-    Test.assertEqual(FortyTenLogic.formatCalories(0), "0");
-    Test.assertEqual(FortyTenLogic.formatCalories(null), "--");
-    Test.assertEqual(FortyTenLogic.formatCalories(-1), "--");
-
-    Test.assertEqual(FortyTenLogic.formatNotificationCount(3), "3");
-    Test.assertEqual(FortyTenLogic.formatNotificationCount(0), "0");
-    Test.assertEqual(FortyTenLogic.formatNotificationCount(null), "--");
-    Test.assertEqual(FortyTenLogic.formatNotificationCount(-1), "--");
+    Test.assertEqual(FortyTenLogic.formatCount(420), "420");
+    Test.assertEqual(FortyTenLogic.formatCount(0), "0");
+    Test.assertEqual(FortyTenLogic.formatCount(null), "--");
+    Test.assertEqual(FortyTenLogic.formatCount(-1), "--");
 
     Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_BATTERY_PERCENT, {}), "--%");
     Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_BATTERY_DAYS, {}), "--");

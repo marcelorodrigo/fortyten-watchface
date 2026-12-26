@@ -158,14 +158,7 @@ module FortyTenLogic {
         return Lang.format("$1$d", [rounded.format("%d")]);
     }
 
-    function formatCalories(calories as Number?) as String {
-        if (calories == null || calories < 0) {
-            return PLACEHOLDER;
-        }
-        return calories.format("%d");
-    }
-
-    function formatNotificationCount(count as Number?) as String {
+    function formatCount(count as Number?) as String {
         if (count == null || count < 0) {
             return PLACEHOLDER;
         }
@@ -238,10 +231,10 @@ module FortyTenLogic {
             return formatBatteryDays(snapshot.get(:batteryDays) as Numeric?);
         }
         if (field == FIELD_CALORIES) {
-            return formatCalories(snapshot.get(:calories) as Number?);
+            return formatCount(snapshot.get(:calories) as Number?);
         }
         if (field == FIELD_NOTIFICATIONS) {
-            return formatNotificationCount(snapshot.get(:notifications) as Number?);
+            return formatCount(snapshot.get(:notifications) as Number?);
         }
         if (field == FIELD_SUNRISE) {
             return formatTime(
