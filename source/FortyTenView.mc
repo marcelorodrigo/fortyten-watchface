@@ -141,7 +141,8 @@ class FortyTenView extends WatchUi.WatchFace {
             FortyTenLogic.SETTING_TOP_LEFT_2,
             FortyTenLogic.SETTING_BOTTOM_LEFT,
             FortyTenLogic.SETTING_BOTTOM_RIGHT,
-            FortyTenLogic.SETTING_SUB_WINDOW
+            FortyTenLogic.SETTING_SUB_WINDOW,
+            FortyTenLogic.SETTING_THEME
         ];
         var settings = {};
         for (var i = 0; i < keys.size(); i++) {
@@ -152,13 +153,25 @@ class FortyTenView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Dc) as Void {
-        _fields = FortyTenLogic.resolveFields(_readSettings());
+        var settings = _readSettings();
+        _fields = FortyTenLogic.resolveFields(settings);
+        _applyTheme(FortyTenLogic.resolveTheme(settings));
         var snapshot = _readSnapshot();
         dc.setColor(_ink, _background);
         dc.clear();
         dc.setPenWidth(1);
         for (var i = 0; i < _boxes.size() && i < _fields.size(); i++) {
             _drawSlot(dc, i, _boxes[i], _fields[i], snapshot);
+        }
+    }
+
+    private function _applyTheme(theme as Number) as Void {
+        if (theme == FortyTenLogic.THEME_INVERTED) {
+            _ink = Graphics.COLOR_BLACK;
+            _background = Graphics.COLOR_WHITE;
+        } else {
+            _ink = Graphics.COLOR_WHITE;
+            _background = Graphics.COLOR_BLACK;
         }
     }
 

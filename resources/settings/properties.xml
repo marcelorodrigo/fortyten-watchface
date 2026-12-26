@@ -4,4 +4,5 @@
     <property id="slotBottomLeft" type="number">1</property>
     <property id="slotBottomRight" type="number">2</property>
     <property id="slotSubWindow" type="number">6</property>
+    <property id="theme" type="number">0</property>
 </properties>

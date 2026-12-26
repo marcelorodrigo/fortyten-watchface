@@ -32,6 +32,10 @@ module FortyTenLogic {
     const SETTING_BOTTOM_LEFT = "slotBottomLeft";
     const SETTING_BOTTOM_RIGHT = "slotBottomRight";
     const SETTING_SUB_WINDOW = "slotSubWindow";
+    const SETTING_THEME = "theme";
+
+    const THEME_NORMAL = 0;
+    const THEME_INVERTED = 1;
 
     const PLACEHOLDER = "--";
     const PLACEHOLDER_TEMPERATURE = "--°";
@@ -137,6 +141,13 @@ module FortyTenLogic {
             return defaultField;
         }
         return field;
+    }
+
+    function resolveTheme(settings as Dictionary) as Number {
+        if (settings.get(SETTING_THEME) == THEME_INVERTED) {
+            return THEME_INVERTED;
+        }
+        return THEME_NORMAL;
     }
 
     function formatDate(dayOfWeek as Number?, day as Number?, month as Number?) as String {
