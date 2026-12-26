@@ -59,6 +59,21 @@
             <listEntry value="12">@Strings.fieldNotifications</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.slotBottomCentre" title="@Strings.slotBottomCentreTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.fieldBlank</listEntry>
+            <listEntry value="1">@Strings.fieldSteps</listEntry>
+            <listEntry value="7">@Strings.fieldBatteryPercent</listEntry>
+            <listEntry value="8">@Strings.fieldBatteryDays</listEntry>
+            <listEntry value="2">@Strings.fieldHeartRate</listEntry>
+            <listEntry value="3">@Strings.fieldDate</listEntry>
+            <listEntry value="4">@Strings.fieldTemperature</listEntry>
+            <listEntry value="9">@Strings.fieldSunrise</listEntry>
+            <listEntry value="10">@Strings.fieldSunset</listEntry>
+            <listEntry value="11">@Strings.fieldCalories</listEntry>
+            <listEntry value="12">@Strings.fieldNotifications</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.slotSubWindow" title="@Strings.slotSubWindowTitle">
         <settingConfig type="list">
             <listEntry value="0">@Strings.fieldBlank</listEntry>

@@ -174,6 +174,7 @@ class FortyTenView extends WatchUi.WatchFace {
             FortyTenLogic.SETTING_TOP_LEFT_2,
             FortyTenLogic.SETTING_BOTTOM_LEFT,
             FortyTenLogic.SETTING_BOTTOM_RIGHT,
+            FortyTenLogic.SETTING_BOTTOM_CENTRE,
             FortyTenLogic.SETTING_SUB_WINDOW,
             FortyTenLogic.SETTING_THEME,
             FortyTenLogic.SETTING_SECONDS
@@ -196,6 +197,7 @@ class FortyTenView extends WatchUi.WatchFace {
         dc.setColor(_ink, _background);
         dc.clear();
         dc.setPenWidth(1);
+        _drawBezelArc(dc, snapshot);
         for (var i = 0; i < _boxes.size() && i < _fields.size(); i++) {
             _drawSlot(dc, i, _boxes[i], _fields[i], snapshot);
         }
@@ -251,6 +253,47 @@ class FortyTenView extends WatchUi.WatchFace {
         }
     }
 
+    private function _drawBezelArc(dc as Dc, snapshot as Dictionary) as Void {
+        var width = dc.getWidth();
+        var height = dc.getHeight();
+        var cx = width / 2;
+        var cy = height / 2;
+        var minSide = width < height ? width : height;
+        var r = minSide / 2 - 7;
+        if (r < 1) {
+            return;
+        }
+        // Symmetric bezel gauge: starts and ends at the same height, clear of the Sub-window.
+        var start = 18;
+        var sweep = 216;
+        dc.setPenWidth(1);
+        dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, start, start - sweep);
+        var step = sweep / 12;
+        for (var i = 0; i <= 12; i++) {
+            var deg = start - step * i;
+            var rad = deg * Math.PI / 180.0;
+            var inner = r - 3;
+            if (i % 3 == 0) {
+                inner = r - 6;
+            }
+            var outer = r - 1;
+            var x1 = Math.round(cx + inner * Math.cos(rad)).toNumber();
+            var y1 = Math.round(cy - inner * Math.sin(rad)).toNumber();
+            var x2 = Math.round(cx + outer * Math.cos(rad)).toNumber();
+            var y2 = Math.round(cy - outer * Math.sin(rad)).toNumber();
+            dc.drawLine(x1, y1, x2, y2);
+        }
+        var progress = FortyTenLogic.goalProgress(
+            snapshot.get(:steps) as Number?,
+            snapshot.get(:goal) as Number?
+        );
+        if (progress > 0.0) {
+            dc.setPenWidth(3);
+            dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, start, start - sweep * progress);
+            dc.setPenWidth(1);
+        }
+    }
+
     private function _drawSlot(dc as Dc, slot as Number, box as Dictionary, field as Number, snapshot as Dictionary) as Void {
         var x = box.get(:x) as Number;
         var y = box.get(:y) as Number;
@@ -261,7 +304,7 @@ class FortyTenView extends WatchUi.WatchFace {
             var timeText = FortyTenLogic.formatField(field, snapshot);
             var timeX = x + width / 2;
             if (_showSeconds && field == FortyTenLogic.FIELD_TIME) {
-                timeX -= width / 32; // leave room for seconds beside the minutes
+                timeX -= 7; // leave room for seconds beside the minutes
             }
             if (field == FortyTenLogic.FIELD_TIME && timeText != FortyTenLogic.PLACEHOLDER_TIME) {
                 dc.drawText(
@@ -284,63 +327,200 @@ class FortyTenView extends WatchUi.WatchFace {
         }
 
         if (slot == FortyTenLogic.SLOT_SUB_WINDOW) {
-            if (field == FortyTenLogic.FIELD_GOAL_RING) {
-                _drawGoalRing(dc, x, y, width, height, snapshot);
-            } else {
-                dc.drawText(
-                    x + width / 2,
-                    y + height / 2,
-                    Graphics.FONT_SMALL,
-                    FortyTenLogic.formatField(field, snapshot),
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
-                );
-            }
+            _drawSubWindow(dc, box, field, snapshot);
             return;
         }
 
-        if (field == FortyTenLogic.FIELD_TEMPERATURE) {
-            var iconSize = height - 4;
-            if (iconSize < 8) {
-                iconSize = 8;
+        if (slot == FortyTenLogic.SLOT_TOP_LEFT_1) {
+            var text = FortyTenLogic.formatField(field, snapshot);
+            if (text.length() == 0) {
+                return;
             }
-            _drawWeatherIcon(
-                dc,
-                x,
-                y + (height - iconSize) / 2,
-                iconSize,
-                FortyTenLogic.weatherIcon(snapshot.get(:condition) as Number?)
-            );
+            var font = Graphics.FONT_SMALL;
+            if (dc.getTextWidthInPixels(text, font) > width) {
+                font = Graphics.FONT_TINY;
+            }
             dc.drawText(
-                x + iconSize + 3,
+                x + width / 2,
                 y + height / 2,
+                font,
+                text,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+            );
+            dc.setPenWidth(1);
+            dc.drawLine(x, y + height, x + width, y + height);
+            return;
+        }
+
+        if (slot == FortyTenLogic.SLOT_TOP_LEFT_2) {
+            _drawStat(
+                dc,
+                field,
+                snapshot,
+                x + 2,
+                y + height / 2,
+                0,
                 Graphics.FONT_SMALL,
-                FortyTenLogic.formatField(field, snapshot),
-                Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER
+                16,
+                width - 2
             );
             return;
         }
 
+        if (slot == FortyTenLogic.SLOT_BOTTOM_LEFT) {
+            _drawStat(dc, field, snapshot, x, y + height / 2, 0, Graphics.FONT_TINY, 13, 0);
+            return;
+        }
+
+        if (slot == FortyTenLogic.SLOT_BOTTOM_RIGHT) {
+            _drawStat(dc, field, snapshot, x + width, y + height / 2, 1, Graphics.FONT_TINY, 13, 0);
+            return;
+        }
+
+        if (slot == FortyTenLogic.SLOT_BOTTOM_CENTRE) {
+            _drawStat(dc, field, snapshot, x + width / 2, y + height / 2, 2, Graphics.FONT_TINY, 13, 0);
+        }
+    }
+
+    // Draw an icon + value row. align: 0 = left, 1 = right, 2 = centre.
+    private function _drawStat(
+        dc as Dc,
+        field as Number,
+        snapshot as Dictionary,
+        anchorX as Number,
+        centerY as Number,
+        align as Number,
+        font as Graphics.FontType,
+        iconSize as Number,
+        maxWidth as Number
+    ) as Void {
+        if (field == FortyTenLogic.FIELD_BLANK) {
+            return;
+        }
         var text = FortyTenLogic.formatField(field, snapshot);
         if (text.length() == 0) {
             return;
         }
-        if (slot == FortyTenLogic.SLOT_BOTTOM_RIGHT) {
-            dc.drawText(
-                x + width,
-                y + height / 2,
-                Graphics.FONT_SMALL,
-                text,
-                Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER
-            );
-        } else {
-            dc.drawText(
-                x,
-                y + height / 2,
-                Graphics.FONT_SMALL,
-                text,
-                Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER
-            );
+        var gap = 4;
+        var textWidth = dc.getTextWidthInPixels(text, font);
+        if (maxWidth > 0 && iconSize + gap + textWidth > maxWidth) {
+            var tinyWidth = dc.getTextWidthInPixels(text, Graphics.FONT_TINY);
+            if (tinyWidth < textWidth) {
+                font = Graphics.FONT_TINY;
+                textWidth = tinyWidth;
+            }
         }
+        var groupWidth = iconSize + gap + textWidth;
+        var left = anchorX;
+        if (align == 1) {
+            left = anchorX - groupWidth;
+        } else if (align == 2) {
+            left = anchorX - groupWidth / 2;
+        }
+        _drawFieldIcon(dc, field, snapshot, left, centerY - iconSize / 2, iconSize);
+        dc.setPenWidth(1);
+        dc.drawText(
+            left + iconSize + gap,
+            centerY,
+            font,
+            text,
+            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER
+        );
+    }
+
+    private function _drawFieldIcon(
+        dc as Dc,
+        field as Number,
+        snapshot as Dictionary,
+        x as Number,
+        y as Number,
+        size as Number
+    ) as Void {
+        if (field == FortyTenLogic.FIELD_TEMPERATURE) {
+            _drawWeatherIcon(
+                dc,
+                x,
+                y,
+                size,
+                FortyTenLogic.weatherIcon(snapshot.get(:condition) as Number?)
+            );
+            return;
+        }
+        var cx = x + size / 2;
+        var cy = y + size / 2;
+        var h = size / 2;
+        if (h < 1) {
+            h = 1;
+        }
+        dc.setPenWidth(1);
+
+        if (field == FortyTenLogic.FIELD_STEPS) {
+            dc.fillEllipse(cx - h * 2 / 5, cy + h / 5, h / 4, h * 2 / 5);
+            dc.fillEllipse(cx + h / 3, cy - h / 5, h / 5, h / 3);
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_HEART_RATE) {
+            dc.fillCircle(cx - h / 3, cy - h / 6, h / 3);
+            dc.fillCircle(cx + h / 3, cy - h / 6, h / 3);
+            dc.setPenWidth(2);
+            dc.drawLine(cx - h * 3 / 5, cy, cx, cy + h * 2 / 3);
+            dc.drawLine(cx + h * 3 / 5, cy, cx, cy + h * 2 / 3);
+            dc.setPenWidth(1);
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_BATTERY_PERCENT || field == FortyTenLogic.FIELD_BATTERY_DAYS) {
+            var bw = size * 3 / 4;
+            var bh = size / 2;
+            var bx = x + (size - bw) / 2;
+            var by = cy - bh / 2;
+            dc.drawRectangle(bx, by, bw - 2, bh);
+            dc.fillRectangle(bx + bw - 2, cy - bh / 4, 2, bh / 2);
+            var innerW = bw - 5;
+            if (innerW < 1) {
+                innerW = 1;
+            }
+            dc.fillRectangle(bx + 2, by + 2, innerW, bh - 4);
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_DATE) {
+            var cw = size - 2;
+            var ch = size - 4;
+            var left = x + 1;
+            var top = cy - ch / 2;
+            dc.drawRectangle(left, top, cw, ch);
+            dc.fillRectangle(left, top, cw, 2);
+            dc.drawLine(left + 2, top - 2, left + 2, top + 1);
+            dc.drawLine(left + cw - 2, top - 2, left + cw - 2, top + 1);
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_SUNRISE || field == FortyTenLogic.FIELD_SUNSET) {
+            dc.drawLine(cx - h, cy + h / 4, cx + h, cy + h / 4);
+            dc.drawArc(cx, cy + h / 4, h * 2 / 3, Graphics.ARC_CLOCKWISE, 180, 0);
+            if (field == FortyTenLogic.FIELD_SUNRISE) {
+                dc.drawLine(cx, cy - h, cx - h / 3, cy - h * 2 / 3);
+                dc.drawLine(cx, cy - h, cx + h / 3, cy - h * 2 / 3);
+            } else {
+                dc.drawLine(cx, cy + h, cx - h / 3, cy + h * 2 / 3);
+                dc.drawLine(cx, cy + h, cx + h / 3, cy + h * 2 / 3);
+            }
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_CALORIES) {
+            dc.fillEllipse(cx, cy + h / 5, h * 2 / 5, h * 3 / 5);
+            dc.setPenWidth(2);
+            dc.drawLine(cx, cy + h / 3, cx + h / 3, cy - h * 4 / 5);
+            dc.setPenWidth(1);
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_NOTIFICATIONS) {
+            dc.drawArc(cx, cy - h / 4, h / 2, Graphics.ARC_CLOCKWISE, 180, 0);
+            dc.drawLine(cx - h / 2, cy - h / 4, cx - h / 2, cy + h / 4);
+            dc.drawLine(cx + h / 2, cy - h / 4, cx + h / 2, cy + h / 4);
+            dc.drawLine(cx - h / 2, cy + h / 4, cx + h / 2, cy + h / 4);
+            dc.fillCircle(cx, cy + h / 2, h / 5);
+            return;
+        }
+        dc.drawCircle(cx, cy, h / 2);
     }
 
     private function _drawWeatherIcon(
@@ -434,32 +614,92 @@ class FortyTenView extends WatchUi.WatchFace {
         dc.drawCircle(cx, cy - r / 2, r);
     }
 
+    private function _drawSubWindow(
+        dc as Dc,
+        box as Dictionary,
+        field as Number,
+        snapshot as Dictionary
+    ) as Void {
+        var x = box.get(:x) as Number;
+        var y = box.get(:y) as Number;
+        var width = box.get(:width) as Number;
+        var height = box.get(:height) as Number;
+        var cx = x + width / 2;
+        var cy = y + height / 2;
+        var side = width < height ? width : height;
+        var r = side / 2 - 5;
+        if (r < 1) {
+            r = 1;
+        }
+        dc.setPenWidth(1);
+        dc.drawCircle(cx, cy, r);
+        if (field == FortyTenLogic.FIELD_BLANK) {
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_GOAL_RING) {
+            _drawGoalRing(dc, cx, cy, r, snapshot);
+            return;
+        }
+        var text = FortyTenLogic.formatField(field, snapshot);
+        if (text.length() == 0) {
+            return;
+        }
+        if (field == FortyTenLogic.FIELD_DATE || field == FortyTenLogic.FIELD_TIME) {
+            dc.drawText(
+                cx,
+                cy,
+                Graphics.FONT_TINY,
+                text,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+            );
+            return;
+        }
+        var iconSize = 14;
+        if (iconSize > r) {
+            iconSize = r;
+        }
+        _drawFieldIcon(dc, field, snapshot, cx - iconSize / 2, cy - 11, iconSize);
+        dc.setPenWidth(1);
+        dc.drawText(
+            cx,
+            cy + 6,
+            Graphics.FONT_TINY,
+            text,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+        );
+    }
+
     private function _drawGoalRing(
         dc as Dc,
-        x as Number,
-        y as Number,
-        width as Number,
-        height as Number,
+        cx as Number,
+        cy as Number,
+        outerRadius as Number,
         snapshot as Dictionary
     ) as Void {
         var steps = snapshot.get(:steps) as Number?;
         var goal = snapshot.get(:goal) as Number?;
-        var cx = x + width / 2;
-        var cy = y + height / 2;
-        var side = width < height ? width : height;
-        var r = side / 2 - 2;
-        if (r < 1) {
-            r = 1;
-        }
-        dc.setPenWidth(3);
-        var progress = FortyTenLogic.goalProgress(steps, goal);
-        if (progress > 0.0) {
-            dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, 90, 90.0 - 360.0 * progress);
+        var ring = outerRadius - 4;
+        if (ring < 1) {
+            ring = 1;
         }
         dc.setPenWidth(1);
+        dc.drawCircle(cx, cy, ring);
+        var progress = FortyTenLogic.goalProgress(steps, goal);
+        if (progress > 0.0) {
+            dc.setPenWidth(3);
+            dc.drawArc(cx, cy, ring, Graphics.ARC_CLOCKWISE, 90, 90.0 - 360.0 * progress);
+            dc.setPenWidth(1);
+        }
         dc.drawText(
             cx,
-            cy,
+            cy - 8,
+            Graphics.FONT_XTINY,
+            "GOAL",
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+        );
+        dc.drawText(
+            cx,
+            cy + 4,
             Graphics.FONT_TINY,
             FortyTenLogic.formatGoalPercent(steps, goal),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER

@@ -118,6 +118,7 @@ function testDefaultFields(logger as Test.Logger) as Boolean {
     Test.assertEqual(fields[FortyTenLogic.SLOT_CENTRE], FortyTenLogic.FIELD_TIME);
     Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_LEFT], FortyTenLogic.FIELD_STEPS);
     Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_RIGHT], FortyTenLogic.FIELD_HEART_RATE);
+    Test.assertEqual(fields[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
     Test.assertEqual(fields[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_GOAL_RING);
     return true;
 }
@@ -204,24 +205,33 @@ function testResolveFields(logger as Test.Logger) as Boolean {
     });
     Test.assertEqual(unknown[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_DATE);
     Test.assertEqual(unknown[FortyTenLogic.SLOT_TOP_LEFT_2], FortyTenLogic.FIELD_TEMPERATURE);
+    Test.assertEqual(unknown[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
     Test.assertEqual(unknown[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_GOAL_RING);
 
     var forbiddenGoalRing = FortyTenLogic.resolveFields({
         FortyTenLogic.SETTING_TOP_LEFT_1 => FortyTenLogic.FIELD_GOAL_RING,
         FortyTenLogic.SETTING_TOP_LEFT_2 => FortyTenLogic.FIELD_GOAL_RING,
         FortyTenLogic.SETTING_BOTTOM_LEFT => FortyTenLogic.FIELD_GOAL_RING,
-        FortyTenLogic.SETTING_BOTTOM_RIGHT => FortyTenLogic.FIELD_GOAL_RING
+        FortyTenLogic.SETTING_BOTTOM_RIGHT => FortyTenLogic.FIELD_GOAL_RING,
+        FortyTenLogic.SETTING_BOTTOM_CENTRE => FortyTenLogic.FIELD_GOAL_RING
     });
     Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_DATE);
     Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_TOP_LEFT_2], FortyTenLogic.FIELD_TEMPERATURE);
     Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_BOTTOM_LEFT], FortyTenLogic.FIELD_STEPS);
     Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_BOTTOM_RIGHT], FortyTenLogic.FIELD_HEART_RATE);
+    Test.assertEqual(forbiddenGoalRing[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
+
+    var forbiddenTime = FortyTenLogic.resolveFields({
+        FortyTenLogic.SETTING_BOTTOM_CENTRE => FortyTenLogic.FIELD_TIME
+    });
+    Test.assertEqual(forbiddenTime[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_BATTERY_PERCENT);
 
     var chosen = FortyTenLogic.resolveFields({
         FortyTenLogic.SETTING_TOP_LEFT_1 => FortyTenLogic.FIELD_BLANK,
         FortyTenLogic.SETTING_TOP_LEFT_2 => FortyTenLogic.FIELD_BATTERY_PERCENT,
         FortyTenLogic.SETTING_BOTTOM_LEFT => FortyTenLogic.FIELD_BATTERY_DAYS,
         FortyTenLogic.SETTING_BOTTOM_RIGHT => FortyTenLogic.FIELD_SUNRISE,
+        FortyTenLogic.SETTING_BOTTOM_CENTRE => FortyTenLogic.FIELD_CALORIES,
         FortyTenLogic.SETTING_SUB_WINDOW => FortyTenLogic.FIELD_SUNSET
     });
     Test.assertEqual(chosen[FortyTenLogic.SLOT_TOP_LEFT_1], FortyTenLogic.FIELD_BLANK);
@@ -229,6 +239,7 @@ function testResolveFields(logger as Test.Logger) as Boolean {
     Test.assertEqual(chosen[FortyTenLogic.SLOT_CENTRE], FortyTenLogic.FIELD_TIME);
     Test.assertEqual(chosen[FortyTenLogic.SLOT_BOTTOM_LEFT], FortyTenLogic.FIELD_BATTERY_DAYS);
     Test.assertEqual(chosen[FortyTenLogic.SLOT_BOTTOM_RIGHT], FortyTenLogic.FIELD_SUNRISE);
+    Test.assertEqual(chosen[FortyTenLogic.SLOT_BOTTOM_CENTRE], FortyTenLogic.FIELD_CALORIES);
     Test.assertEqual(chosen[FortyTenLogic.SLOT_SUB_WINDOW], FortyTenLogic.FIELD_SUNSET);
     return true;
 }

@@ -10,8 +10,9 @@ module FortyTenLogic {
     const SLOT_CENTRE = 2;
     const SLOT_BOTTOM_LEFT = 3;
     const SLOT_BOTTOM_RIGHT = 4;
-    const SLOT_SUB_WINDOW = 5;
-    const SLOT_COUNT = 6;
+    const SLOT_BOTTOM_CENTRE = 5;
+    const SLOT_SUB_WINDOW = 6;
+    const SLOT_COUNT = 7;
 
     const FIELD_BLANK = 0;
     const FIELD_STEPS = 1;
@@ -31,6 +32,7 @@ module FortyTenLogic {
     const SETTING_TOP_LEFT_2 = "slotTopLeft2";
     const SETTING_BOTTOM_LEFT = "slotBottomLeft";
     const SETTING_BOTTOM_RIGHT = "slotBottomRight";
+    const SETTING_BOTTOM_CENTRE = "slotBottomCentre";
     const SETTING_SUB_WINDOW = "slotSubWindow";
     const SETTING_THEME = "theme";
     const SETTING_SECONDS = "seconds";
@@ -80,6 +82,7 @@ module FortyTenLogic {
             FIELD_TIME,
             FIELD_STEPS,
             FIELD_HEART_RATE,
+            FIELD_BATTERY_PERCENT,
             FIELD_GOAL_RING
         ];
     }
@@ -110,6 +113,12 @@ module FortyTenLogic {
                 settings,
                 SETTING_BOTTOM_RIGHT,
                 defaults[SLOT_BOTTOM_RIGHT] as Number,
+                false
+            ),
+            _resolveField(
+                settings,
+                SETTING_BOTTOM_CENTRE,
+                defaults[SLOT_BOTTOM_CENTRE] as Number,
                 false
             ),
             _resolveField(
@@ -327,21 +336,15 @@ module FortyTenLogic {
     }
 
     // Boxes come from the drawing surface size and the Sub-window bounding box;
-    // padding scales with the screen so a different resolution keeps the layout.
+    // the 176x176 layout scales with the display.
     function slotBoxes(width as Number, height as Number, subscreen as Dictionary?) as Array<Dictionary> {
-        var pad = width / 16;
-        if (pad < 1) {
-            pad = 1;
+        var u = width / 176;
+        if (u < 1) {
+            u = 1;
         }
-        var minSide = width < height ? width : height;
-        var corner = minSide / 4;
-        var lineHeight = height / 9;
-        if (lineHeight < 1) {
-            lineHeight = 1;
-        }
-        var gap = pad / 4;
-        if (gap < 1) {
-            gap = 1;
+        var v = height / 176;
+        if (v < 1) {
+            v = 1;
         }
 
         var sx = 0;
@@ -360,66 +363,32 @@ module FortyTenLogic {
             sy = 0;
         }
 
-        var leftX = pad;
-        var leftWidth = sx - pad * 2;
-        if (leftWidth < 1) {
-            leftWidth = 1;
-        }
-        var line1Y = corner - leftX;
-        if (line1Y < pad) {
-            line1Y = pad;
-        }
-        var line2Y = line1Y + lineHeight + gap;
-
-        var bottomWidth = width / 2 - pad * 2;
-        if (bottomWidth < 1) {
-            bottomWidth = 1;
-        }
-        var bottomY = height - (corner - pad) - lineHeight;
-
-        var centreX = width / 8;
-        var centreWidth = width - centreX * 2;
-        var centreY = sy + sh + gap;
-        if (line2Y + lineHeight + gap > centreY) {
-            centreY = line2Y + lineHeight + gap;
-        }
-        var centreHeight = bottomY - gap - centreY;
-        if (centreHeight < 1) {
-            centreHeight = 1;
-        }
-
         return [
-            {:x => leftX, :y => line1Y, :width => leftWidth, :height => lineHeight},
-            {:x => leftX, :y => line2Y, :width => leftWidth, :height => lineHeight},
-            {:x => centreX, :y => centreY, :width => centreWidth, :height => centreHeight},
-            {:x => pad, :y => bottomY, :width => bottomWidth, :height => lineHeight},
-            {:x => width - pad - bottomWidth, :y => bottomY, :width => bottomWidth, :height => lineHeight},
+            {:x => 40 * u, :y => 0 * v, :width => 64 * u, :height => 18 * v},
+            {:x => 38 * u, :y => 22 * v, :width => 74 * u, :height => 20 * v},
+            {:x => 36 * u, :y => 69 * v, :width => 104 * u, :height => 42 * v},
+            {:x => 40 * u, :y => 125 * v, :width => 48 * u, :height => 18 * v},
+            {:x => 92 * u, :y => 125 * v, :width => 44 * u, :height => 18 * v},
+            {:x => 64 * u, :y => 144 * v, :width => 48 * u, :height => 16 * v},
             {:x => sx, :y => sy, :width => sw, :height => sh}
         ];
     }
 
-    // Small box right of the minute digits, clipped during partial updates.
+    // Seconds sit to the right of the centred time, clipped during partial updates.
     function secondsBox(width as Number, height as Number, subscreen as Dictionary?) as Dictionary {
-        var centre = slotBoxes(width, height, subscreen)[SLOT_CENTRE] as Dictionary;
-        var pad = width / 16;
-        if (pad < 1) {
-            pad = 1;
+        var u = width / 176;
+        if (u < 1) {
+            u = 1;
         }
-        var boxWidth = width / 8;
-        if (boxWidth < 1) {
-            boxWidth = 1;
+        var v = height / 176;
+        if (v < 1) {
+            v = 1;
         }
-        var boxHeight = (centre.get(:height) as Number) / 3;
-        if (boxHeight < 1) {
-            boxHeight = 1;
-        }
-        var boxY = (centre.get(:y) as Number) +
-            ((centre.get(:height) as Number) - boxHeight) / 4;
         return {
-            :x => width - pad - boxWidth,
-            :y => boxY,
-            :width => boxWidth,
-            :height => boxHeight
+            :x => 131 * u,
+            :y => 87 * v,
+            :width => 20 * u,
+            :height => 14 * v
         };
     }
 }

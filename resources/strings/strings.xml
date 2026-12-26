@@ -5,6 +5,7 @@
     <string id="slotTopLeft2Title">Top-Left Line 2</string>
     <string id="slotBottomLeftTitle">Bottom-Left</string>
     <string id="slotBottomRightTitle">Bottom-Right</string>
+    <string id="slotBottomCentreTitle">Bottom-Centre</string>
     <string id="slotSubWindowTitle">Sub-window</string>
 
     <string id="fieldBlank">Blank</string>
