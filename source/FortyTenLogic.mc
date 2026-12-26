@@ -1,5 +1,6 @@
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.Weather;
 
 // Pure logic: no WatchUi or Dc imports so every rule is unit-testable.
 module FortyTenLogic {
@@ -36,6 +37,16 @@ module FortyTenLogic {
     const PLACEHOLDER_TEMPERATURE = "--°";
     const PLACEHOLDER_TIME = "--:--";
     const PLACEHOLDER_PERCENT = "--%";
+
+    const WEATHER_ICON_GENERIC = 0;
+    const WEATHER_ICON_SUN = 1;
+    const WEATHER_ICON_PARTLY_CLOUDY = 2;
+    const WEATHER_ICON_CLOUDY = 3;
+    const WEATHER_ICON_RAIN = 4;
+    const WEATHER_ICON_SNOW = 5;
+    const WEATHER_ICON_STORM = 6;
+    const WEATHER_ICON_WIND = 7;
+    const WEATHER_ICON_FOG = 8;
 
     const _WEEKDAYS = ["", "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
@@ -171,6 +182,80 @@ module FortyTenLogic {
         }
         var rounded = Math.round(tempC).toNumber();
         return Lang.format("$1$°", [rounded.format("%d")]);
+    }
+
+    function weatherIcon(condition as Number?) as Number {
+        if (condition == null) {
+            return WEATHER_ICON_GENERIC;
+        }
+        var c = condition as Number;
+        if (c == Weather.CONDITION_CLEAR || c == Weather.CONDITION_FAIR) {
+            return WEATHER_ICON_SUN;
+        }
+        if (c == Weather.CONDITION_PARTLY_CLOUDY ||
+            c == Weather.CONDITION_PARTLY_CLEAR ||
+            c == Weather.CONDITION_MOSTLY_CLEAR ||
+            c == Weather.CONDITION_THIN_CLOUDS) {
+            return WEATHER_ICON_PARTLY_CLOUDY;
+        }
+        if (c == Weather.CONDITION_RAIN ||
+            c == Weather.CONDITION_RAIN_SNOW ||
+            c == Weather.CONDITION_SCATTERED_SHOWERS ||
+            c == Weather.CONDITION_LIGHT_RAIN ||
+            c == Weather.CONDITION_HEAVY_RAIN ||
+            c == Weather.CONDITION_LIGHT_RAIN_SNOW ||
+            c == Weather.CONDITION_HEAVY_RAIN_SNOW ||
+            c == Weather.CONDITION_LIGHT_SHOWERS ||
+            c == Weather.CONDITION_SHOWERS ||
+            c == Weather.CONDITION_HEAVY_SHOWERS ||
+            c == Weather.CONDITION_CHANCE_OF_SHOWERS ||
+            c == Weather.CONDITION_CHANCE_OF_RAIN_SNOW ||
+            c == Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN ||
+            c == Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN_SNOW ||
+            c == Weather.CONDITION_DRIZZLE ||
+            c == Weather.CONDITION_FREEZING_RAIN) {
+            return WEATHER_ICON_RAIN;
+        }
+        if (c == Weather.CONDITION_SNOW ||
+            c == Weather.CONDITION_WINTRY_MIX ||
+            c == Weather.CONDITION_LIGHT_SNOW ||
+            c == Weather.CONDITION_HEAVY_SNOW ||
+            c == Weather.CONDITION_CHANCE_OF_SNOW ||
+            c == Weather.CONDITION_ICE ||
+            c == Weather.CONDITION_ICE_SNOW ||
+            c == Weather.CONDITION_SLEET ||
+            c == Weather.CONDITION_FLURRIES) {
+            return WEATHER_ICON_SNOW;
+        }
+        if (c == Weather.CONDITION_THUNDERSTORMS ||
+            c == Weather.CONDITION_SCATTERED_THUNDERSTORMS ||
+            c == Weather.CONDITION_CHANCE_OF_THUNDERSTORMS ||
+            c == Weather.CONDITION_SQUALL ||
+            c == Weather.CONDITION_TORNADO ||
+            c == Weather.CONDITION_HURRICANE ||
+            c == Weather.CONDITION_TROPICAL_STORM) {
+            return WEATHER_ICON_STORM;
+        }
+        if (c == Weather.CONDITION_WINDY) {
+            return WEATHER_ICON_WIND;
+        }
+        if (c == Weather.CONDITION_FOG ||
+            c == Weather.CONDITION_HAZY ||
+            c == Weather.CONDITION_HAZE ||
+            c == Weather.CONDITION_MIST ||
+            c == Weather.CONDITION_SMOKE ||
+            c == Weather.CONDITION_DUST ||
+            c == Weather.CONDITION_SAND ||
+            c == Weather.CONDITION_SANDSTORM ||
+            c == Weather.CONDITION_VOLCANIC_ASH) {
+            return WEATHER_ICON_FOG;
+        }
+        if (c == Weather.CONDITION_MOSTLY_CLOUDY ||
+            c == Weather.CONDITION_CLOUDY ||
+            c == Weather.CONDITION_CLOUDY_CHANCE_OF_SNOW) {
+            return WEATHER_ICON_CLOUDY;
+        }
+        return WEATHER_ICON_GENERIC;
     }
 
     function goalProgress(steps as Number?, goal as Number?) as Float {
