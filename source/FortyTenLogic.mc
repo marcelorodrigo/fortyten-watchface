@@ -221,6 +221,7 @@ module FortyTenLogic {
             c == Weather.CONDITION_LIGHT_SNOW ||
             c == Weather.CONDITION_HEAVY_SNOW ||
             c == Weather.CONDITION_CHANCE_OF_SNOW ||
+            c == Weather.CONDITION_HAIL ||
             c == Weather.CONDITION_ICE ||
             c == Weather.CONDITION_ICE_SNOW ||
             c == Weather.CONDITION_SLEET ||

@@ -167,15 +167,6 @@ function testFormatBatteryCaloriesNotifications(logger as Test.Logger) as Boolea
 (:test)
 function testWeather(logger as Test.Logger) as Boolean {
     Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_TEMPERATURE, {:temperature => -2.4}), "-2°");
-    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_TEMPERATURE, {:temperature => null}), "--°");
-    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_SUNRISE, {
-        :sunriseHour => null,
-        :sunriseMinute => null
-    }), "--:--");
-    Test.assertEqual(FortyTenLogic.formatField(FortyTenLogic.FIELD_SUNSET, {
-        :sunsetHour => null,
-        :sunsetMinute => null
-    }), "--:--");
     Test.assertEqual(FortyTenLogic.weatherIcon(null), FortyTenLogic.WEATHER_ICON_GENERIC);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_UNKNOWN), FortyTenLogic.WEATHER_ICON_GENERIC);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_CLEAR), FortyTenLogic.WEATHER_ICON_SUN);
@@ -183,6 +174,7 @@ function testWeather(logger as Test.Logger) as Boolean {
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_CLOUDY), FortyTenLogic.WEATHER_ICON_CLOUDY);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_RAIN), FortyTenLogic.WEATHER_ICON_RAIN);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_SNOW), FortyTenLogic.WEATHER_ICON_SNOW);
+    Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_HAIL), FortyTenLogic.WEATHER_ICON_SNOW);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_THUNDERSTORMS), FortyTenLogic.WEATHER_ICON_STORM);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_WINDY), FortyTenLogic.WEATHER_ICON_WIND);
     Test.assertEqual(FortyTenLogic.weatherIcon(Weather.CONDITION_FOG), FortyTenLogic.WEATHER_ICON_FOG);

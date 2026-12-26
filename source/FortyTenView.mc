@@ -257,21 +257,21 @@ class FortyTenView extends WatchUi.WatchFace {
         }
         if (kind == FortyTenLogic.WEATHER_ICON_PARTLY_CLOUDY) {
             dc.drawCircle(cx - r, cy - r, r);
-            _drawCloud(dc, cx + r / 2, cy + r / 2, size);
+            _drawCloud(dc, cx + r / 2, cy + r / 2, r);
             return;
         }
         if (kind == FortyTenLogic.WEATHER_ICON_CLOUDY) {
-            _drawCloud(dc, cx, cy, size);
+            _drawCloud(dc, cx, cy, r);
             return;
         }
         if (kind == FortyTenLogic.WEATHER_ICON_RAIN) {
-            _drawCloud(dc, cx, cy - r / 2, size);
+            _drawCloud(dc, cx, cy - r / 2, r);
             dc.drawLine(cx - r, cy + r, cx - r - 1, cy + r * 2);
             dc.drawLine(cx + r, cy + r, cx + r - 1, cy + r * 2);
             return;
         }
         if (kind == FortyTenLogic.WEATHER_ICON_SNOW) {
-            _drawCloud(dc, cx, cy - r / 2, size);
+            _drawCloud(dc, cx, cy - r / 2, r);
             var flakeY = cy + r;
             dc.drawLine(cx - r - 1, flakeY, cx - r + 1, flakeY);
             dc.drawLine(cx - r, flakeY - 1, cx - r, flakeY + 1);
@@ -280,7 +280,7 @@ class FortyTenView extends WatchUi.WatchFace {
             return;
         }
         if (kind == FortyTenLogic.WEATHER_ICON_STORM) {
-            _drawCloud(dc, cx, cy - r / 2, size);
+            _drawCloud(dc, cx, cy - r / 2, r);
             dc.drawLine(cx + 1, cy + r, cx - 1, cy + r + r / 2);
             dc.drawLine(cx - 1, cy + r + r / 2, cx + 1, cy + r + r / 2);
             dc.drawLine(cx + 1, cy + r + r / 2, cx - 1, cy + r * 2);
@@ -322,11 +322,7 @@ class FortyTenView extends WatchUi.WatchFace {
         }
     }
 
-    private function _drawCloud(dc as Dc, cx as Number, cy as Number, size as Number) as Void {
-        var r = size / 5;
-        if (r < 1) {
-            r = 1;
-        }
+    private function _drawCloud(dc as Dc, cx as Number, cy as Number, r as Number) as Void {
         dc.drawCircle(cx - r, cy, r);
         dc.drawCircle(cx + r, cy, r);
         dc.drawCircle(cx, cy - r / 2, r);
