@@ -1,6 +1,7 @@
 import Toybox.Lang;
 import Toybox.Test;
 
+(:debug)
 function _insideOctagon(box as Dictionary, width as Number, height as Number, cut as Number) as Boolean {
     var x = box.get(:x) as Number;
     var y = box.get(:y) as Number;
@@ -26,6 +27,7 @@ function _insideOctagon(box as Dictionary, width as Number, height as Number, cu
     return true;
 }
 
+(:debug)
 function _rectanglesOverlap(a as Dictionary, b as Dictionary) as Boolean {
     var ax = a.get(:x) as Number;
     var ay = a.get(:y) as Number;
