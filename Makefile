@@ -5,7 +5,7 @@ KEY ?= $(HOME)/.config/garmin/developer_key.der
 CONNECTIQ_HOME ?= $(HOME)/Library/Application Support/Garmin/ConnectIQ
 SDK ?= $(shell sed 's|/*$$||' "$(CONNECTIQ_HOME)/current-sdk.cfg")
 
-.PHONY: build run test clean
+.PHONY: build run test clean prototype
 
 $(KEY):
 	mkdir -p "$(dir $(KEY))"
@@ -41,3 +41,6 @@ test: $(KEY)
 
 clean:
 	rm -rf bin
+
+prototype:
+	open prototype/fortyten-prototype.html

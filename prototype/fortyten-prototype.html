@@ -1,0 +1,1013 @@
+<!doctype html>
+<!--
+  THROWAWAY PROTOTYPE -- not production code.
+  Question: "What should Forty Ten look like?" (UI branch)
+  Shape B (no existing web page): one standalone file, double-click or `make prototype`.
+
+  Variants switch via ?variant=current|a|b|c|d and the floating bottom bar (<- ->).
+  Constraints copied from the watch face:
+    - 176x176 two-colour MIP display (ink/paper only, normal or inverted theme)
+    - 6 fixed slots: top-left 1, top-left 2, centre time, bottom-left, bottom-right, 62x62 sub-window
+    - mock data mirrors the real fields/formatting (FortyTenLogic), incl. placeholders
+  This file is throwaway: capture the winning bits in Monkey C, then drop it on a branch.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forty Ten — watch face prototypes (throwaway)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 28px 20px 110px;
+    background: #15171a; color: #e9edf1;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  header { max-width: 1080px; margin: 0 auto 20px; }
+  .kicker { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #ffd43b; font-weight: 700; }
+  h1 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -.01em; }
+  header p { margin: 0; color: #9aa6b2; max-width: 760px; }
+  .layout {
+    max-width: 1080px; margin: 0 auto; display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start;
+  }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .watch {
+    padding: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 25%, #2c3037, #101215 70%);
+    border: 2px solid #333941;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 10px #1b1e22, inset 0 0 0 11px #3a4048;
+  }
+  canvas {
+    display: block; width: 440px; height: 440px; max-width: calc(100vw - 90px); max-height: calc(100vw - 90px);
+    background: #000;
+    /* Instinct 2 active area: semi-octagon union the 62x62 sub-window circle (device layout SVG). */
+    clip-path: url(#screen-clip);
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .caption { text-align: center; min-height: 54px; }
+  .caption strong { display: block; font-size: 16px; }
+  .caption span { color: #9aa6b2; font-size: 13px; }
+  .panel {
+    background: #1d2025; border: 1px solid #2e343c; border-radius: 12px; padding: 16px;
+  }
+  .panel h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #9aa6b2; }
+  .panel + .panel { margin-top: 14px; }
+  .variants { display: grid; gap: 6px; margin-bottom: 4px; }
+  .variants button {
+    text-align: left; display: grid; grid-template-columns: 26px 1fr; gap: 2px 8px;
+    background: #242930; color: #e9edf1; border: 1px solid #343b45; border-radius: 8px;
+    padding: 8px 10px; cursor: pointer; font: inherit;
+  }
+  .variants button:hover { border-color: #6b7787; }
+  .variants button.active { border-color: #ffd43b; background: #2c2a1d; }
+  .variants .key { font-weight: 800; color: #ffd43b; grid-row: span 2; }
+  .variants .vname { font-weight: 700; }
+  .variants .vblurb { grid-column: 2; color: #9aa6b2; font-size: 12px; }
+  .controls { display: grid; gap: 10px; }
+  .controls label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  select {
+    background: #12151a; color: #e9edf1; border: 1px solid #343b45; border-radius: 6px;
+    padding: 4px 8px; font: inherit;
+  }
+  .state { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12px; }
+  .state li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #2e343c; padding-bottom: 3px; }
+  .state b { color: #ffd43b; font-weight: 700; }
+  .note { color: #8b97a4; font-size: 12px; margin: 10px 0 0; }
+  .proto-bar {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px; z-index: 50;
+    background: #ffd43b; color: #141414; border: 2px solid #141414; border-radius: 999px;
+    padding: 4px; box-shadow: 0 8px 26px rgba(0,0,0,.55);
+    font-weight: 700; font-size: 13px; white-space: nowrap;
+  }
+  .proto-bar button {
+    width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+    background: #141414; color: #ffd43b; font-size: 18px; line-height: 1; padding: 0;
+  }
+  .proto-bar button:hover { background: #333; }
+  .proto-bar .bar-label { padding: 0 10px; min-width: 180px; text-align: center; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    canvas { width: 352px; height: 352px; max-width: calc(100vw - 90px); max-height: calc(100vw - 90px); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="screen-clip" clipPathUnits="objectBoundingBox">
+      <polygon points="0.225,0 0.775,0 1,0.225 1,0.775 0.775,1 0.225,1 0,0.775 0,0.225"/>
+      <circle cx="0.81818" cy="0.18182" r="0.17614"/>
+    </clipPath>
+  </defs>
+</svg>
+<header>
+  <div class="kicker">Throwaway prototype</div>
+  <h1>Forty Ten — what should the face look like?</h1>
+  <p>Five takes on the Instinct 2 face (current face + four new structural directions), rendered at 176×176 on the real 2-colour MIP palette and slot layout. Flip with ← → or the bottom bar; the URL keeps the variant.</p>
+</header>
+
+<div class="layout">
+  <div class="stage">
+    <div class="watch"><canvas id="face" width="176" height="176" aria-label="Watch face prototype"></canvas></div>
+    <div class="caption">
+      <strong id="cap-title"></strong>
+      <span id="cap-blurb"></span>
+    </div>
+  </div>
+
+  <aside>
+    <div class="panel">
+      <h2>Variants</h2>
+      <div class="variants" id="variant-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Mock state</h2>
+      <div class="controls">
+        <label>Theme
+          <select id="theme">
+            <option value="normal">Normal (light on black)</option>
+            <option value="inverted">Inverted (black on light)</option>
+          </select>
+        </label>
+        <label>Show seconds <input type="checkbox" id="seconds" checked></label>
+        <label>Data
+          <select id="scenario">
+            <option value="day">Active day</option>
+            <option value="night">Night / low battery</option>
+            <option value="missing">No data (placeholders)</option>
+          </select>
+        </label>
+      </div>
+      <ul class="state" id="state-list"></ul>
+      <p class="note">Slots and formatting mirror the real face. Palette is ink/paper only — no greys, colours or extra fields were added.</p>
+    </div>
+  </aside>
+</div>
+
+<div class="proto-bar" id="proto-bar" role="group" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <span class="bar-label" id="bar-label">A · Panel Grid</span>
+  <button id="next" aria-label="Next variant">→</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 176, H = 176;
+  const SUBS = { x: 113, y: 1, w: 62, h: 62 };
+  const SANS = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+  const MONO = 'Menlo, Consolas, "Courier New", monospace';
+
+  // Field ids mirror FortyTenLogic.FIELD_*.
+  const FIELD = {
+    BLANK: 0, STEPS: 1, HR: 2, DATE: 3, TEMP: 4, TIME: 5, GOAL: 6,
+    BATTERY_PCT: 7, BATTERY_DAYS: 8, SUNRISE: 9, SUNSET: 10, CALORIES: 11, NOTIF: 12
+  };
+  const FIELD_NAMES = {
+    0: 'Blank', 1: 'Steps', 2: 'Heart rate', 3: 'Date', 4: 'Temperature',
+    5: 'Time', 6: 'Goal ring', 7: 'Battery %', 8: 'Battery days',
+    9: 'Sunrise', 10: 'Sunset', 11: 'Calories', 12: 'Notifications'
+  };
+  const SLOT_NAMES = ['Top-left 1', 'Top-left 2', 'Centre', 'Bottom-left', 'Bottom-right', 'Sub-window'];
+  // Default Phone Settings mapping: date, temperature, time, steps, heart rate, goal ring.
+  const SLOTS = [FIELD.DATE, FIELD.TEMP, FIELD.TIME, FIELD.STEPS, FIELD.HR, FIELD.GOAL];
+
+  const SCENARIOS = {
+    day: {
+      hour: 21, minute: 57, second: 38, dayOfWeek: 1, day: 25, month: 1,
+      steps: 3261, goal: 5000, heartRate: 68, battery: 87, batteryDays: 38,
+      calories: 1372, notifications: 3, temperature: -2, weather: 'partly',
+      sunriseHour: 5, sunriseMinute: 31, sunsetHour: 15, sunsetMinute: 31
+    },
+    night: {
+      hour: 23, minute: 41, second: 7, dayOfWeek: 7, day: 25, month: 1,
+      steps: 421, goal: 5000, heartRate: 54, battery: 41, batteryDays: 4,
+      calories: 210, notifications: 12, temperature: -9, weather: 'snow',
+      sunriseHour: 5, sunriseMinute: 31, sunsetHour: 15, sunsetMinute: 31
+    },
+    missing: {
+      hour: 21, minute: 57, second: null, dayOfWeek: 2, day: null, month: null,
+      steps: null, goal: null, heartRate: null, battery: null, batteryDays: null,
+      calories: null, notifications: null, temperature: null, weather: null,
+      sunriseHour: null, sunriseMinute: null, sunsetHour: null, sunsetMinute: null
+    }
+  };
+
+  // ---------- formatting (mirrors FortyTenLogic) ----------
+
+  const WEEKDAYS = ['', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const pad2 = n => String(n).padStart(2, '0');
+
+  function fmtDate(d) {
+    if (d.dayOfWeek == null || d.day == null || d.month == null) return '--';
+    return `${WEEKDAYS[d.dayOfWeek]} ${pad2(d.day)}.${pad2(d.month)}`;
+  }
+  function fmtTime(h, m) {
+    if (h == null || m == null) return '--:--';
+    return `${pad2(h)}:${pad2(m)}`;
+  }
+  function fmtSeconds(s) { return s == null ? '--' : pad2(s); }
+  function fmtTemperature(t) { return t == null ? '--°' : `${Math.round(t)}°`; }
+  function fmtPercent(n) { return n == null ? '--%' : `${Math.round(n)}%`; }
+  function fmtCount(n) { return n == null ? '--' : String(n); }
+  function fmtBatteryDays(n) { return n == null ? '--' : `${Math.round(n)}d`; }
+  function goalProgress(d) {
+    if (d.steps == null || d.goal == null || d.steps <= 0 || d.goal <= 0) return 0;
+    return Math.min(1, d.steps / d.goal);
+  }
+  function goalPercent(d) {
+    if (d.steps == null || d.goal == null || d.goal <= 0) return '--%';
+    return `${Math.round((d.steps * 100) / d.goal)}%`;
+  }
+  function formatField(field, d) {
+    switch (field) {
+      case FIELD.BLANK: return '';
+      case FIELD.STEPS: return fmtCount(d.steps);
+      case FIELD.HR: return fmtCount(d.heartRate);
+      case FIELD.DATE: return fmtDate(d);
+      case FIELD.TEMP: return fmtTemperature(d.temperature);
+      case FIELD.TIME: return fmtTime(d.hour, d.minute);
+      case FIELD.GOAL: return goalPercent(d);
+      case FIELD.BATTERY_PCT: return fmtPercent(d.battery);
+      case FIELD.BATTERY_DAYS: return fmtBatteryDays(d.batteryDays);
+      case FIELD.SUNRISE: return fmtTime(d.sunriseHour, d.sunriseMinute);
+      case FIELD.SUNSET: return fmtTime(d.sunsetHour, d.sunsetMinute);
+      case FIELD.CALORIES: return fmtCount(d.calories);
+      case FIELD.NOTIF: return fmtCount(d.notifications);
+      default: return '--';
+    }
+  }
+  function fieldIcon(field, d) {
+    switch (field) {
+      case FIELD.STEPS: return 'steps';
+      case FIELD.HR: return 'heart';
+      case FIELD.TEMP: return d.weather || 'temp';
+      case FIELD.BATTERY_PCT: return 'battery';
+      case FIELD.BATTERY_DAYS: return 'battery';
+      case FIELD.SUNRISE: return 'sunrise';
+      case FIELD.SUNSET: return 'sunset';
+      case FIELD.CALORIES: return 'calories';
+      case FIELD.NOTIF: return 'bell';
+      case FIELD.GOAL: return 'goal';
+      case FIELD.DATE: return 'calendar';
+      default: return null;
+    }
+  }
+
+  // ---------- canvas setup ----------
+
+  const canvas = document.getElementById('face');
+  const ctx = canvas.getContext('2d');
+  let INK = '#ffffff', PAPER = '#000000';
+
+  function clearFace() {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function label(str, x, y, size, align = 'left', weight = 'bold', opts = {}) {
+    const font = opts.font || SANS;
+    ctx.font = `${weight} ${size}px ${font}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = opts.color || INK;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = (opts.ls || 0) + 'px';
+    ctx.fillText(String(str), x, y);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  }
+
+  function strokeLine(x1, y1, x2, y2, width = 1) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // ---------- seven-segment digits (for the time) ----------
+
+  const SEGS = {
+    '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
+    '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
+    '-': 'g', ' ': ''
+  };
+
+  function segPath(seg, x, y, w, h, t) {
+    const h2 = h / 2;
+    switch (seg) {
+      case 'a': ctx.moveTo(x + t, y); ctx.lineTo(x + w - t, y); break;
+      case 'b': ctx.moveTo(x + w, y + t); ctx.lineTo(x + w, y + h2 - t); break;
+      case 'c': ctx.moveTo(x + w, y + h2 + t); ctx.lineTo(x + w, y + h - t); break;
+      case 'd': ctx.moveTo(x + t, y + h); ctx.lineTo(x + w - t, y + h); break;
+      case 'e': ctx.moveTo(x, y + h2 + t); ctx.lineTo(x, y + h - t); break;
+      case 'f': ctx.moveTo(x, y + t); ctx.lineTo(x, y + h2 - t); break;
+      case 'g': ctx.moveTo(x + t, y + h2); ctx.lineTo(x + w - t, y + h2); break;
+    }
+  }
+
+  function charWidth(ch, w) {
+    if (ch === ':') return Math.max(3, Math.round(w * 0.32));
+    if (ch === ' ') return Math.round(w * 0.4);
+    return w;
+  }
+
+  function digitWidth(str, w, gap) {
+    let total = 0;
+    for (const ch of str) total += charWidth(ch, w) + gap;
+    return total - gap;
+  }
+
+  function drawDigitString(str, x, y, opts) {
+    const { w, h, t, gap = 2, skew = 0 } = opts;
+    ctx.save();
+    ctx.translate(x, y);
+    if (skew) ctx.transform(1, 0, skew, 1, -skew * h / 2, 0);
+    let cx = 0;
+    for (const ch of str) {
+      const cw = charWidth(ch, w);
+      if (ch === ':') {
+        ctx.fillStyle = INK;
+        const dot = Math.max(2, t);
+        ctx.fillRect(cx + cw / 2 - dot / 2, h * 0.32 - dot / 2, dot, dot);
+        ctx.fillRect(cx + cw / 2 - dot / 2, h * 0.68 - dot / 2, dot, dot);
+      } else if (ch !== ' ') {
+        const segs = SEGS[ch] || '';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = t;
+        ctx.lineCap = 'round';
+        for (const seg of segs) {
+          ctx.beginPath();
+          segPath(seg, cx, 0, cw, h, t);
+          ctx.stroke();
+        }
+      }
+      cx += cw + gap;
+    }
+    ctx.restore();
+  }
+
+  function drawInlineTime(text, cx, top, opts) {
+    const width = digitWidth(text, opts.w, opts.gap || 2);
+    drawDigitString(text, cx - width / 2, top, opts);
+    return width;
+  }
+
+  // ---------- icons ----------
+
+  function cloudPath(cx, cy, s) {
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.20, cy + s * 0.06, s * 0.20, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.02, cy - s * 0.05, s * 0.26, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.22, cy + s * 0.08, s * 0.16, 0, Math.PI * 2);
+    ctx.rect(cx - s * 0.36, cy + s * 0.05, s * 0.70, s * 0.20);
+  }
+
+  function drawIcon(kind, cx, cy, s, d) {
+    if (!kind) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineWidth = Math.max(1, s / 11);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const h = s / 2;
+
+    switch (kind) {
+      case 'steps': {
+        // two tilted footprints
+        ctx.save();
+        ctx.translate(-h * 0.34, h * 0.16);
+        ctx.rotate(0.28);
+        ctx.beginPath(); ctx.ellipse(0, 0, h * 0.28, h * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(h * 0.30, -h * 0.18);
+        ctx.rotate(-0.20);
+        ctx.beginPath(); ctx.ellipse(0, 0, h * 0.25, h * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        break;
+      }
+      case 'heart': {
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.62);
+        ctx.bezierCurveTo(-h * 0.95, -h * 0.05, -h * 0.48, -h * 0.78, 0, -h * 0.28);
+        ctx.bezierCurveTo(h * 0.48, -h * 0.78, h * 0.95, -h * 0.05, 0, h * 0.62);
+        ctx.fill();
+        break;
+      }
+      case 'battery': {
+        ctx.lineWidth = Math.max(1, s / 12);
+        ctx.strokeRect(-h * 0.82, -h * 0.42, h * 1.48, h * 0.84);
+        ctx.fillRect(h * 0.72, -h * 0.17, h * 0.14, h * 0.34);
+        ctx.fillRect(-h * 0.56, -h * 0.18, h * 0.38, h * 0.36);
+        ctx.fillRect(-h * 0.10, -h * 0.18, h * 0.38, h * 0.36);
+        break;
+      }
+      case 'temp': {
+        ctx.lineWidth = Math.max(1.2, s * 0.13);
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.22);
+        ctx.lineTo(0, -h * 0.62);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, h * 0.44, h * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, s / 12);
+        strokeLine(h * 0.24, -h * 0.50, h * 0.44, -h * 0.50);
+        strokeLine(h * 0.24, -h * 0.20, h * 0.44, -h * 0.20);
+        break;
+      }
+      case 'calendar': {
+        ctx.lineWidth = Math.max(1, s / 12);
+        ctx.strokeRect(-h * 0.72, -h * 0.52, h * 1.44, h * 1.18);
+        ctx.fillRect(-h * 0.72, -h * 0.52, h * 1.44, h * 0.30);
+        strokeLine(-h * 0.34, -h * 0.76, -h * 0.34, -h * 0.46);
+        strokeLine(h * 0.34, -h * 0.76, h * 0.34, -h * 0.46);
+        break;
+      }
+      case 'sunrise':
+      case 'sunset': {
+        ctx.lineWidth = Math.max(1, s / 12);
+        strokeLine(-h * 0.86, h * 0.46, h * 0.86, h * 0.46);
+        ctx.beginPath();
+        ctx.arc(0, h * 0.46, h * 0.40, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        const dir = kind === 'sunrise' ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.46 + dir * h * 0.28 - dir * h * 0.34);
+        ctx.lineTo(-h * 0.22, h * 0.46 + dir * h * 0.28);
+        ctx.lineTo(h * 0.22, h * 0.46 + dir * h * 0.28);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'calories': {
+        ctx.beginPath();
+        ctx.moveTo(0, -h * 0.82);
+        ctx.bezierCurveTo(h * 0.62, -h * 0.25, h * 0.70, h * 0.12, h * 0.34, h * 0.56);
+        ctx.bezierCurveTo(h * 0.14, h * 0.80, -h * 0.14, h * 0.80, -h * 0.34, h * 0.56);
+        ctx.bezierCurveTo(-h * 0.70, h * 0.12, -h * 0.28, -h * 0.20, 0, -h * 0.82);
+        ctx.fill();
+        break;
+      }
+      case 'bell': {
+        ctx.beginPath();
+        ctx.moveTo(-h * 0.58, h * 0.34);
+        ctx.quadraticCurveTo(-h * 0.46, h * 0.20, -h * 0.46, -h * 0.12);
+        ctx.quadraticCurveTo(-h * 0.44, -h * 0.72, 0, -h * 0.72);
+        ctx.quadraticCurveTo(h * 0.44, -h * 0.72, h * 0.46, -h * 0.12);
+        ctx.quadraticCurveTo(h * 0.46, h * 0.20, h * 0.58, h * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, h * 0.58, h * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'goal': {
+        ctx.lineWidth = Math.max(1, s / 12);
+        ctx.beginPath(); ctx.arc(0, 0, h * 0.72, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, h * 0.26, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'sun': {
+        ctx.lineWidth = Math.max(1, s / 12);
+        ctx.beginPath(); ctx.arc(0, 0, h * 0.36, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI / 4) * i;
+          strokeLine(Math.cos(a) * h * 0.56, Math.sin(a) * h * 0.56,
+                     Math.cos(a) * h * 0.84, Math.sin(a) * h * 0.84);
+        }
+        break;
+      }
+      case 'partly': {
+        ctx.lineWidth = Math.max(1, s / 13);
+        ctx.beginPath(); ctx.arc(-h * 0.26, -h * 0.26, h * 0.26, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          const a = -Math.PI * 0.85 + (Math.PI / 5) * i * 0.55;
+          strokeLine(Math.cos(a) * h * 0.44 - h * 0.26, Math.sin(a) * h * 0.44 - h * 0.26,
+                     Math.cos(a) * h * 0.66 - h * 0.26, Math.sin(a) * h * 0.66 - h * 0.26);
+        }
+        cloudPath(h * 0.08, h * 0.16, s * 0.82);
+        ctx.strokeStyle = PAPER;
+        ctx.lineWidth = Math.max(1.5, s / 8);
+        ctx.stroke();
+        ctx.fillStyle = INK;
+        cloudPath(h * 0.08, h * 0.16, s * 0.82);
+        ctx.fill();
+        break;
+      }
+      case 'cloudy': {
+        cloudPath(0, 0, s * 0.92);
+        ctx.fill();
+        break;
+      }
+      case 'rain': {
+        cloudPath(0, -h * 0.26, s * 0.80);
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.2, s / 10);
+        for (let i = -1; i <= 1; i++) {
+          strokeLine(i * h * 0.34, h * 0.30, i * h * 0.34 - h * 0.14, h * 0.70);
+        }
+        break;
+      }
+      case 'snow': {
+        cloudPath(0, -h * 0.26, s * 0.80);
+        ctx.fill();
+        for (let i = -1; i <= 1; i += 2) {
+          const sx = i * h * 0.34, sy = h * 0.52;
+          strokeLine(sx - h * 0.15, sy, sx + h * 0.15, sy);
+          strokeLine(sx, sy - h * 0.15, sx, sy + h * 0.15);
+        }
+        break;
+      }
+      case 'storm': {
+        cloudPath(0, -h * 0.30, s * 0.80);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(h * 0.10, h * 0.10);
+        ctx.lineTo(-h * 0.18, h * 0.46);
+        ctx.lineTo(h * 0.02, h * 0.46);
+        ctx.lineTo(-h * 0.10, h * 0.86);
+        ctx.lineTo(h * 0.24, h * 0.38);
+        ctx.lineTo(h * 0.04, h * 0.38);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'wind': {
+        ctx.lineWidth = Math.max(1.2, s / 10);
+        strokeLine(-h * 0.72, -h * 0.34, h * 0.34, -h * 0.34);
+        strokeLine(-h * 0.50, 0, h * 0.74, 0);
+        strokeLine(-h * 0.72, h * 0.34, h * 0.20, h * 0.34);
+        break;
+      }
+      case 'fog': {
+        ctx.lineWidth = Math.max(1.2, s / 10);
+        strokeLine(-h * 0.76, -h * 0.36, h * 0.46, -h * 0.36);
+        strokeLine(-h * 0.56, 0, h * 0.76, 0);
+        strokeLine(-h * 0.76, h * 0.36, h * 0.38, h * 0.36);
+        break;
+      }
+      default: {
+        ctx.lineWidth = Math.max(1, s / 12);
+        ctx.beginPath(); ctx.arc(0, 0, h * 0.5, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // ---------- shared sub-window (62x62 fixed top-right region) ----------
+
+  function drawSubWindow(d, field) {
+    const cx = SUBS.x + SUBS.w / 2;
+    const cy = SUBS.y + SUBS.h / 2;
+    const r = SUBS.w / 2 - 5;
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (field === FIELD.BLANK) return;
+
+    if (field === FIELD.GOAL) {
+      const prog = goalProgress(d);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 4, 0, Math.PI * 2);
+      ctx.stroke();
+      if (prog > 0) {
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+        ctx.stroke();
+      }
+      label('GOAL', cx, cy - 8, 6, 'center');
+      label(goalPercent(d), cx, cy + 4, 10, 'center');
+      return;
+    }
+
+    const txt = formatField(field, d);
+    const kind = fieldIcon(field, d);
+    if (kind) {
+      drawIcon(kind, cx, cy - 6, 15, d);
+      label(txt, cx, cy + 9, 9, 'center');
+    } else {
+      label(txt, cx, cy + 1, 10, 'center');
+    }
+  }
+
+  // Icon + value row. Align anchors the whole group left/right/centre at x.
+  function drawStat(field, d, x, y, align = 'left', size = 13, iconSize = 15) {
+    if (field === FIELD.BLANK) return;
+    const txt = formatField(field, d);
+    const kind = fieldIcon(field, d);
+    ctx.font = `bold ${size}px ${SANS}`;
+    const tw = ctx.measureText(txt).width;
+    const gap = kind ? 4 : 0;
+    const groupW = (kind ? iconSize + gap : 0) + tw;
+    const gx = align === 'right' ? x - groupW : align === 'center' ? x - groupW / 2 : x;
+    if (kind) drawIcon(kind, gx + iconSize / 2, y, iconSize, d);
+    label(txt, gx + (kind ? iconSize + gap : 0), y + 0.5, size, 'left', 'bold', { font: SANS });
+  }
+
+  // ---------- box math copied from FortyTenLogic.slotBoxes ----------
+
+  function slotBoxes() {
+    const pad = Math.max(1, Math.floor(W / 16));
+    const corner = Math.floor(Math.min(W, H) / 4);
+    const lineHeight = Math.max(1, Math.floor(H / 9));
+    const gap = Math.max(1, Math.floor(pad / 4));
+    const sw = SUBS.w, sh = SUBS.h, sx = SUBS.x, sy = SUBS.y;
+    const leftX = pad;
+    const leftWidth = Math.max(1, sx - pad * 2);
+    const line1Y = Math.max(pad, corner - leftX);
+    const line2Y = line1Y + lineHeight + gap;
+    const bottomWidth = Math.max(1, Math.floor(W / 2) - pad * 2);
+    const bottomY = H - (corner - pad) - lineHeight;
+    const centreX = Math.floor(W / 8);
+    const centreWidth = W - centreX * 2;
+    const centreY = Math.max(sy + sh + gap, line2Y + lineHeight + gap);
+    const centreHeight = Math.max(1, bottomY - gap - centreY);
+    return [
+      { x: leftX, y: line1Y, w: leftWidth, h: lineHeight },
+      { x: leftX, y: line2Y, w: leftWidth, h: lineHeight },
+      { x: centreX, y: centreY, w: centreWidth, h: centreHeight },
+      { x: pad, y: bottomY, w: bottomWidth, h: lineHeight },
+      { x: W - pad - bottomWidth, y: bottomY, w: bottomWidth, h: lineHeight },
+      { x: sx, y: sy, w: sw, h: sh }
+    ];
+  }
+
+  // ---------- variants ----------
+
+  // Current face (baseline).
+  function drawCurrent(d, seconds) {
+    const boxes = slotBoxes();
+    for (let i = 0; i < SLOTS.length; i++) {
+      const field = SLOTS[i], b = boxes[i];
+      if (field === FIELD.BLANK) continue;
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      if (i === 2) {
+        const text = fmtTime(d.hour, d.minute);
+        const opts = { w: 16, h: 30, t: 3.5, gap: 2 };
+        const shift = seconds ? -8 : 0;
+        drawInlineTime(text, cx + shift, cy - 15, opts);
+        if (seconds) {
+          const sec = fmtSeconds(d.second);
+          drawDigitString(sec, cx + 22, cy - 8, { w: 8, h: 16, t: 2, gap: 1.5 });
+        }
+        continue;
+      }
+      if (i === 5) { drawSubWindow(d, field); continue; }
+      if (field === FIELD.TEMP) {
+        const is = Math.max(8, b.h - 4);
+        drawIcon(d.weather || 'temp', b.x + is / 2, cy, is, d);
+        label(formatField(field, d), b.x + is + 3, cy, 10, 'left');
+      } else {
+        const txt = formatField(field, d);
+        const right = i === 4;
+        label(txt, right ? b.x + b.w : b.x, cy, 10, right ? 'right' : 'left');
+      }
+    }
+  }
+
+  // A — Panel Grid: stacked segment time in a left panel, telemetry rows right, stat cells bottom.
+  function drawPanelGrid(d, seconds) {
+    // Header date (inside the top-left corner cut)
+    label(formatField(SLOTS[0], d), 46, 13, 10, 'left', 'bold', { ls: 0.3 });
+    strokeLine(40, 22, 104, 22, 1);
+
+    // Left time panel
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(12, 30, 88, 88);
+
+    const hour = d.hour == null ? '--' : pad2(d.hour);
+    const minute = d.minute == null ? '--' : pad2(d.minute);
+    const seg = { w: 18, h: 30, t: 3.6, gap: 3, skew: -0.10 };
+    drawDigitString(hour, 20, 38, seg);
+    drawDigitString(minute, 20, 76, seg);
+    if (seconds) {
+      label('SEC', 64, 66, 6, 'left');
+      drawDigitString(fmtSeconds(d.second), 64, 80, { w: 9, h: 17, t: 2, gap: 2 });
+    }
+
+    // Sub-window top-right
+    drawSubWindow(d, SLOTS[5]);
+
+    // Top-left 2 field in the right column under the sub-window
+    drawStat(SLOTS[1], d, 106, 80, 'left', 13, 16);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([1, 3]);
+    ctx.beginPath();
+    ctx.moveTo(104, 95);
+    ctx.lineTo(168, 95);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Bottom stat cells (kept clear of the clipped bottom corners)
+    const cells = [
+      { field: SLOTS[3], x: 14 },
+      { field: SLOTS[4], x: 90 }
+    ];
+    for (const cell of cells) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cell.x, 122, 72, 26);
+      drawStat(cell.field, d, cell.x + 6, 135, 'left', 13, 15);
+    }
+  }
+
+  // B — Instrument Strip: inverted date pill, huge inline time, two bottom cells, rules with ticks.
+  function drawInstrumentStrip(d, seconds) {
+    // Inverted date pill
+    const dateText = formatField(SLOTS[0], d);
+    ctx.font = `bold 9px ${SANS}`;
+    const dateW = ctx.measureText(dateText).width;
+    ctx.fillStyle = INK;
+    ctx.fillRect(40, 7, Math.ceil(dateW) + 9, 14);
+    label(dateText, 44, 14.5, 9, 'left', 'bold', { color: PAPER });
+
+    // Top-left 2 row under pill
+    drawStat(SLOTS[1], d, 14, 35, 'left', 13, 16);
+
+    // Sub-window top-right
+    drawSubWindow(d, SLOTS[5]);
+
+    // Instrument rule under header
+    strokeLine(14, 51, 106, 51, 1);
+    strokeLine(14, 47, 14, 55, 1);
+    strokeLine(106, 47, 106, 55, 1);
+
+    // Big centre time (below the sub-window circle)
+    const timeText = fmtTime(d.hour, d.minute);
+    if (seconds) {
+      const opts = { w: 18, h: 34, t: 4, gap: 3 };
+      const secStr = fmtSeconds(d.second);
+      const secW = digitWidth(secStr, 8, 1.5);
+      const timeW = digitWidth(timeText, opts.w, opts.gap);
+      const total = timeW + 5 + secW;
+      const start = 88 - total / 2;
+      drawDigitString(timeText, start, 66, opts);
+      drawDigitString(secStr, start + timeW + 5, 66 + opts.h - 17, { w: 8, h: 17, t: 2, gap: 1.5 });
+    } else {
+      drawInlineTime(timeText, 88, 66, { w: 22, h: 38, t: 4.4, gap: 3 });
+    }
+
+    // Bottom rule + two stat cells
+    strokeLine(14, 112, 162, 112, 1);
+    strokeLine(14, 108, 14, 116, 1);
+    strokeLine(162, 108, 162, 116, 1);
+    strokeLine(88, 118, 88, 149, 1);
+    drawStat(SLOTS[3], d, 16, 134, 'left', 15, 17);
+    drawStat(SLOTS[4], d, 94, 134, 'left', 15, 17);
+  }
+
+  // C — Sidebar Telemetry: vertical stat rail, header date, inline time, right temp row, bottom stat strip.
+  function drawSidebarTelemetry(d, seconds) {
+    // Left rail
+    strokeLine(22, 34, 22, 148, 1);
+    const railField = SLOTS[3];
+    if (railField !== FIELD.BLANK) {
+      const kind = fieldIcon(railField, d);
+      if (kind) drawIcon(kind, 12, 46, 15, d);
+      const txt = formatField(railField, d);
+      ctx.save();
+      ctx.translate(12, 108);
+      ctx.rotate(-Math.PI / 2);
+      label(txt, 0, 0, txt.length > 5 ? 9 : 12, 'center', 'bold', { font: SANS, ls: 0.6 });
+      ctx.restore();
+    }
+
+    // Header
+    label(formatField(SLOTS[0], d), 70, 13, 10, 'center', 'bold', { ls: 0.2 });
+    strokeLine(40, 22, 102, 22, 1);
+
+    // Sub-window
+    drawSubWindow(d, SLOTS[5]);
+
+    // Right column under the sub-window
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([1, 3]);
+    ctx.beginPath();
+    ctx.moveTo(112, 74);
+    ctx.lineTo(168, 74);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    drawStat(SLOTS[1], d, 168, 88, 'right', 12, 15);
+
+    // Inline time
+    const timeText = fmtTime(d.hour, d.minute);
+    const opts = { w: 15, h: 32, t: 3.4, gap: 2.5 };
+    drawDigitString(timeText, 30, 84, opts);
+    if (seconds) {
+      drawDigitString(fmtSeconds(d.second), 90, 68, { w: 8, h: 15, t: 1.8, gap: 1.5 });
+    }
+
+    // Tick rule + bottom stat strip
+    strokeLine(26, 136, 152, 136, 1);
+    for (let x = 26; x <= 152; x += 14) {
+      strokeLine(x, 136, x, 139, 1);
+    }
+    drawStat(SLOTS[4], d, 30, 151, 'left', 14, 16);
+    label('FORTY TEN', 152, 151, 6, 'right', 'bold', { ls: 0.8 });
+  }
+
+  // D — Bezel Arc: half-bezel goal gauge framing the face, header labels, centred time.
+  function drawBezelArc(d, seconds) {
+    const cx = 88, cy = 88, r = 81;
+    // Symmetric about the vertical axis: both ends sit at the same height (y≈63),
+    // with the right end clear of the 62x62 sub-window circle.
+    const start = (-18 * Math.PI) / 180;
+    const sweep = 1.2 * Math.PI; // 216°: 12 tick intervals of 18°, right side -> bottom -> left side
+    const prog = goalProgress(d);
+
+    // Baseline arc + tick marks
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, start, start + sweep);
+    ctx.stroke();
+    for (let i = 0; i <= 12; i++) {
+      const a = start + (sweep / 12) * i;
+      const long = i % 3 === 0;
+      const inner = r - (long ? 6 : 3);
+      strokeLine(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner,
+                 cx + Math.cos(a) * (r - 1), cy + Math.sin(a) * (r - 1), 1);
+    }
+    // Goal progress along the bezel
+    if (prog > 0) {
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, start, start + sweep * prog);
+      ctx.stroke();
+      ctx.lineCap = 'round';
+    }
+
+    // Header labels (inside the top-left corner cut)
+    label(formatField(SLOTS[0], d), 68, 10, 10, 'center', 'bold', { ls: 0.2 });
+    strokeLine(40, 18, 96, 18, 1);
+    drawStat(SLOTS[1], d, 40, 32, 'left', 13, 16);
+
+    // Sub-window
+    drawSubWindow(d, SLOTS[5]);
+
+    // Centre time
+    const timeText = fmtTime(d.hour, d.minute);
+    if (seconds) {
+      const opts = { w: 17, h: 33, t: 3.6, gap: 2.5 };
+      const secStr = fmtSeconds(d.second);
+      const timeW = digitWidth(timeText, opts.w, opts.gap);
+      const secW = digitWidth(secStr, 7, 1.5);
+      const total = timeW + 5 + secW;
+      const startX = 88 - total / 2;
+      drawDigitString(timeText, startX, 74, opts);
+      drawDigitString(secStr, startX + timeW + 5, 74 + opts.h - 15, { w: 8, h: 15, t: 1.8, gap: 1.5 });
+    } else {
+      drawInlineTime(timeText, 88, 72, { w: 20, h: 36, t: 4, gap: 3 });
+    }
+
+    // Bottom row: steps + heart rate (slightly more padded from the arc),
+    // then the extra battery field centred on a second row below.
+    drawStat(SLOTS[3], d, 40, 134, 'left', 12, 14);
+    drawStat(SLOTS[4], d, 136, 134, 'right', 12, 14);
+    drawStat(FIELD.BATTERY_PCT, d, 88, 151, 'center', 12, 14);
+  }
+
+  const VARIANTS = [
+    {
+      id: 'current', key: '0', name: 'Current face', draw: drawCurrent,
+      blurb: 'Baseline: six slots, plain text, weather icon, goal ring in the sub-window.'
+    },
+    {
+      id: 'a', key: 'A', name: 'Panel Grid', draw: drawPanelGrid,
+      blurb: 'Stacked segmented time in a framed panel, telemetry row under the sub-window, two bold stat cells at the bottom.'
+    },
+    {
+      id: 'b', key: 'B', name: 'Instrument Strip', draw: drawInstrumentStrip,
+      blurb: 'Inverted date pill, oversized inline time, ruler lines with end ticks, split stat strip along the bottom.'
+    },
+    {
+      id: 'c', key: 'C', name: 'Sidebar Telemetry', draw: drawSidebarTelemetry,
+      blurb: 'Vertical stat rail on the left edge, date header, inline time, right-hand readout row and a tick-ruled bottom strip.'
+    },
+    {
+      id: 'd', key: 'D', name: 'Bezel Arc', draw: drawBezelArc,
+      blurb: 'Symmetric bezel goal gauge, date/temp top-left, steps and heart rate at the bottom with the extra battery field centred on a second row.'
+    }
+  ];
+
+  const VARIANT_IDS = VARIANTS.map(v => v.id);
+  const params = new URLSearchParams(location.search);
+  const state = {
+    variant: VARIANT_IDS.includes(params.get('variant')) ? params.get('variant') : 'a',
+    theme: 'normal',
+    seconds: true,
+    scenario: 'day'
+  };
+
+  function currentVariant() {
+    return VARIANTS.find(v => v.id === state.variant) || VARIANTS[1];
+  }
+
+  function render() {
+    if (state.theme === 'inverted') { INK = '#000000'; PAPER = '#ffffff'; }
+    else { INK = '#ffffff'; PAPER = '#000000'; }
+    canvas.style.background = PAPER;
+
+    clearFace();
+    const d = SCENARIOS[state.scenario];
+    currentVariant().draw(d, state.seconds);
+
+    // Caption + switcher label
+    const v = currentVariant();
+    document.getElementById('cap-title').textContent = `${v.key} · ${v.name}`;
+    document.getElementById('cap-blurb').textContent = v.blurb;
+    document.getElementById('bar-label').textContent = `${v.key} · ${v.name}`;
+
+    // Inspector active state
+    for (const btn of document.querySelectorAll('#variant-list button')) {
+      btn.classList.toggle('active', btn.dataset.variant === v.id);
+    }
+
+    // Surface the mock state
+    const stateList = document.getElementById('state-list');
+    stateList.innerHTML = '';
+    SLOTS.forEach((field, i) => {
+      const li = document.createElement('li');
+      const slot = document.createElement('span');
+      slot.textContent = SLOT_NAMES[i];
+      const val = document.createElement('b');
+      val.textContent = `${formatField(field, d) || '—'} (${FIELD_NAMES[field]})`;
+      li.append(slot, val);
+      stateList.append(li);
+    });
+    if (currentVariant().id === 'd') {
+      const li = document.createElement('li');
+      const slot = document.createElement('span');
+      slot.textContent = 'Bottom-centre (D extra)';
+      const val = document.createElement('b');
+      val.textContent = `${formatField(FIELD.BATTERY_PCT, d)} (${FIELD_NAMES[FIELD.BATTERY_PCT]})`;
+      li.append(slot, val);
+      stateList.append(li);
+    }
+  }
+
+  function setVariant(id) {
+    if (!VARIANT_IDS.includes(id)) return;
+    state.variant = id;
+    const url = new URL(location.href);
+    url.searchParams.set('variant', id);
+    history.replaceState(null, '', url);
+    render();
+  }
+
+  function cycle(delta) {
+    const i = VARIANT_IDS.indexOf(state.variant);
+    setVariant(VARIANT_IDS[(i + delta + VARIANT_IDS.length) % VARIANT_IDS.length]);
+  }
+
+  // Build variant list
+  const list = document.getElementById('variant-list');
+  for (const v of VARIANTS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.variant = v.id;
+    btn.innerHTML = `<span class="key">${v.key}</span><span class="vname">${v.name}</span><span class="vblurb">${v.blurb}</span>`;
+    btn.addEventListener('click', () => setVariant(v.id));
+    list.append(btn);
+  }
+
+  document.getElementById('prev').addEventListener('click', () => cycle(-1));
+  document.getElementById('next').addEventListener('click', () => cycle(1));
+  document.getElementById('theme').addEventListener('change', e => { state.theme = e.target.value; render(); });
+  document.getElementById('seconds').addEventListener('change', e => { state.seconds = e.target.checked; render(); });
+  document.getElementById('scenario').addEventListener('change', e => { state.scenario = e.target.value; render(); });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    e.preventDefault();
+    cycle(e.key === 'ArrowRight' ? 1 : -1);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
