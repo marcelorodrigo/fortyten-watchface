@@ -17,13 +17,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
       - name: Set up Connect IQ SDK
-        uses: DuckSoft/setup-connectiq-actions@v1
+        uses: DuckSoft/setup-connectiq-actions@v2
         with:
           sdk-version: "9.3.0"
       - name: Create CI developer key
@@ -41,13 +41,13 @@ jobs:
   test:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
       - name: Set up Connect IQ SDK and simulator
-        uses: DuckSoft/setup-connectiq-actions@v1
+        uses: DuckSoft/setup-connectiq-actions@v2
         with:
           sdk-version: "9.2.0"
           install-simulator-dependencies: "true"
