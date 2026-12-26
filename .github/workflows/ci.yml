@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Connect IQ SDK
+        uses: DuckSoft/setup-connectiq-actions@64f7145dcd1087c262d89f5f714fa03af27b3cba # v2
+        with:
+          sdk-version: "9.3.0"
+      - name: Create CI developer key
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/key.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/key.der" -nocrypt
+      - name: Build watch face
+        run: make build SDK="$CONNECT_IQ_HOME" KEY="$RUNNER_TEMP/key.der"
+      - name: Check PRG size
+        run: |
+          size=$(stat -c%s bin/fortyten-watchface.prg)
+          echo "PRG size: $size bytes"
+          test "$size" -lt 65536
+
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Connect IQ SDK and simulator
+        uses: DuckSoft/setup-connectiq-actions@64f7145dcd1087c262d89f5f714fa03af27b3cba # v2
+        with:
+          sdk-version: "9.2.0"
+          install-simulator-dependencies: "true"
+      - name: Create CI developer key
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/key.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/key.der" -nocrypt
+      - name: Compile unit tests
+        run: |
+          monkeyc -d instinct2 -f monkey.jungle -o bin/fortyten-watchface.test.prg -y "$RUNNER_TEMP/key.der" -t
+      - name: Run unit tests
+        run: bash tests/run-simulator-tests.sh bin/fortyten-watchface.test.prg instinct2
