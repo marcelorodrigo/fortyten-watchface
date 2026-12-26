@@ -12,6 +12,8 @@ import Toybox.Weather;
 class FortyTenView extends WatchUi.WatchFace {
     private var _boxes as Array<Dictionary> = [];
     private var _fields as Array<Number> = [];
+    private var _secondsBox as Dictionary? = null;
+    private var _showSeconds as Boolean = false;
     private var _ink as Number = Graphics.COLOR_WHITE;
     private var _background as Number = Graphics.COLOR_BLACK;
     private var _timeFont as FontResource;
@@ -23,7 +25,9 @@ class FortyTenView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
-        _boxes = FortyTenLogic.slotBoxes(dc.getWidth(), dc.getHeight(), _subscreenBox());
+        var subscreen = _subscreenBox();
+        _boxes = FortyTenLogic.slotBoxes(dc.getWidth(), dc.getHeight(), subscreen);
+        _secondsBox = FortyTenLogic.secondsBox(dc.getWidth(), dc.getHeight(), subscreen);
     }
 
     private function _subscreenBox() as Dictionary? {
@@ -142,7 +146,8 @@ class FortyTenView extends WatchUi.WatchFace {
             FortyTenLogic.SETTING_BOTTOM_LEFT,
             FortyTenLogic.SETTING_BOTTOM_RIGHT,
             FortyTenLogic.SETTING_SUB_WINDOW,
-            FortyTenLogic.SETTING_THEME
+            FortyTenLogic.SETTING_THEME,
+            FortyTenLogic.SETTING_SECONDS
         ];
         var settings = {};
         for (var i = 0; i < keys.size(); i++) {
@@ -155,14 +160,56 @@ class FortyTenView extends WatchUi.WatchFace {
     function onUpdate(dc as Dc) as Void {
         var settings = _readSettings();
         _fields = FortyTenLogic.resolveFields(settings);
+        _showSeconds = FortyTenLogic.resolveSeconds(settings);
         _applyTheme(FortyTenLogic.resolveTheme(settings));
         var snapshot = _readSnapshot();
+        dc.clearClip();
         dc.setColor(_ink, _background);
         dc.clear();
         dc.setPenWidth(1);
         for (var i = 0; i < _boxes.size() && i < _fields.size(); i++) {
             _drawSlot(dc, i, _boxes[i], _fields[i], snapshot);
         }
+        if (_showSeconds) {
+            _drawSeconds(dc, snapshot.get(:second) as Number?);
+        }
+    }
+
+    function onPartialUpdate(dc as Dc) as Void {
+        if (!_showSeconds) {
+            return;
+        }
+        var box = _secondsBox;
+        if (box == null) {
+            return;
+        }
+        var x = box.get(:x) as Number;
+        var y = box.get(:y) as Number;
+        var width = box.get(:width) as Number;
+        var height = box.get(:height) as Number;
+        dc.setClip(x, y, width, height);
+        dc.setColor(_background, _background);
+        dc.fillRectangle(x, y, width, height);
+        dc.setColor(_ink, _background);
+        _drawSeconds(dc, System.getClockTime().sec);
+    }
+
+    private function _drawSeconds(dc as Dc, second as Number?) as Void {
+        var box = _secondsBox;
+        if (box == null) {
+            return;
+        }
+        var x = box.get(:x) as Number;
+        var y = box.get(:y) as Number;
+        var width = box.get(:width) as Number;
+        var height = box.get(:height) as Number;
+        dc.drawText(
+            x + width / 2,
+            y + height / 2,
+            Graphics.FONT_TINY,
+            FortyTenLogic.formatSeconds(second),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+        );
     }
 
     private function _applyTheme(theme as Number) as Void {
@@ -183,9 +230,13 @@ class FortyTenView extends WatchUi.WatchFace {
 
         if (slot == FortyTenLogic.SLOT_CENTRE) {
             var timeText = FortyTenLogic.formatField(field, snapshot);
+            var timeX = x + width / 2;
+            if (_showSeconds && field == FortyTenLogic.FIELD_TIME) {
+                timeX -= width / 32; // leave room for seconds beside the minutes
+            }
             if (field == FortyTenLogic.FIELD_TIME && timeText != FortyTenLogic.PLACEHOLDER_TIME) {
                 dc.drawText(
-                    x + width / 2,
+                    timeX,
                     y + height / 2,
                     _timeFont,
                     timeText,
@@ -193,7 +244,7 @@ class FortyTenView extends WatchUi.WatchFace {
                 );
             } else {
                 dc.drawText(
-                    x + width / 2,
+                    timeX,
                     y + height / 2,
                     Graphics.FONT_NUMBER_HOT,
                     timeText,

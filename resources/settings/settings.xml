@@ -81,4 +81,7 @@
             <listEntry value="1">@Strings.themeInverted</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.seconds" title="@Strings.secondsTitle">
+        <settingConfig type="boolean" />
+    </setting>
 </settings>

@@ -256,6 +256,69 @@ function testResolveTheme(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function testResolveSeconds(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.resolveSeconds({}), false);
+    Test.assertEqual(
+        FortyTenLogic.resolveSeconds({FortyTenLogic.SETTING_SECONDS => true}),
+        true
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveSeconds({FortyTenLogic.SETTING_SECONDS => false}),
+        false
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveSeconds({FortyTenLogic.SETTING_SECONDS => 1}),
+        false
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveSeconds({FortyTenLogic.SETTING_SECONDS => 0}),
+        false
+    );
+    Test.assertEqual(
+        FortyTenLogic.resolveSeconds({FortyTenLogic.SETTING_SECONDS => "bogus"}),
+        false
+    );
+    return true;
+}
+
+(:test)
+function testFormatSeconds(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.formatSeconds(0), "00");
+    Test.assertEqual(FortyTenLogic.formatSeconds(7), "07");
+    Test.assertEqual(FortyTenLogic.formatSeconds(59), "59");
+    Test.assertEqual(FortyTenLogic.formatSeconds(null), "--");
+    Test.assertEqual(FortyTenLogic.formatSeconds(-1), "--");
+    Test.assertEqual(FortyTenLogic.formatSeconds(60), "--");
+    return true;
+}
+
+(:test)
+function testSecondsBox(logger as Test.Logger) as Boolean {
+    var width = 176;
+    var height = 176;
+    var cut = 40;
+    var subscreens = [
+        {:x => 113, :y => 1, :width => 62, :height => 62},
+        {:x => 113, :y => 0, :width => 62, :height => 62}
+    ];
+    for (var s = 0; s < subscreens.size(); s++) {
+        var subscreen = subscreens[s];
+        var box = FortyTenLogic.secondsBox(width, height, subscreen);
+        Test.assert((box.get(:width) as Number) > 0);
+        Test.assert((box.get(:height) as Number) > 0);
+        Test.assert(_insideOctagon(box, width, height, cut));
+        var slots = FortyTenLogic.slotBoxes(width, height, subscreen);
+        for (var i = 0; i < slots.size(); i++) {
+            if (i == FortyTenLogic.SLOT_CENTRE) {
+                continue;
+            }
+            Test.assert(!_rectanglesOverlap(box, slots[i]));
+        }
+    }
+    return true;
+}
+
+(:test)
 function testSlotBoxes(logger as Test.Logger) as Boolean {
     var width = 176;
     var height = 176;

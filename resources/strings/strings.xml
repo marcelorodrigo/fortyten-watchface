@@ -23,4 +23,5 @@
     <string id="themeTitle">Theme</string>
     <string id="themeNormal">Normal</string>
     <string id="themeInverted">Inverted</string>
+    <string id="secondsTitle">Show Seconds</string>
 </strings>
