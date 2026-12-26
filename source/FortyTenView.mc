@@ -2,10 +2,12 @@ import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Position;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
+import Toybox.Weather;
 
 class FortyTenView extends WatchUi.WatchFace {
     private var _boxes as Array<Dictionary> = [];
@@ -43,6 +45,8 @@ class FortyTenView extends WatchUi.WatchFace {
         var info = ActivityMonitor.getInfo();
         var stats = System.getSystemStats();
         var deviceSettings = System.getDeviceSettings();
+        var weather = _readWeather();
+        var sun = _readSunTimes();
         return {
             :hour => clock.hour,
             :minute => clock.min,
@@ -56,8 +60,66 @@ class FortyTenView extends WatchUi.WatchFace {
             :battery => stats.battery,
             :batteryDays => stats.batteryInDays,
             :calories => info.calories,
-            :notifications => deviceSettings.notificationCount
+            :notifications => deviceSettings.notificationCount,
+            :temperature => weather.get(:temperature),
+            :condition => weather.get(:condition),
+            :sunriseHour => sun.get(:sunriseHour),
+            :sunriseMinute => sun.get(:sunriseMinute),
+            :sunsetHour => sun.get(:sunsetHour),
+            :sunsetMinute => sun.get(:sunsetMinute)
         };
+    }
+
+    private function _readWeather() as Dictionary {
+        var conditions = Weather.getCurrentConditions();
+        if (conditions == null) {
+            return {:temperature => null, :condition => null};
+        }
+        return {:temperature => conditions.temperature, :condition => conditions.condition};
+    }
+
+    private function _readSunTimes() as Dictionary {
+        var result = {
+            :sunriseHour => null,
+            :sunriseMinute => null,
+            :sunsetHour => null,
+            :sunsetMinute => null
+        };
+        var needed = false;
+        for (var i = 0; i < _fields.size(); i++) {
+            var field = _fields[i];
+            if (field == FortyTenLogic.FIELD_SUNRISE || field == FortyTenLogic.FIELD_SUNSET) {
+                needed = true;
+                break;
+            }
+        }
+        if (!needed) {
+            return result;
+        }
+        var positionInfo = Position.getInfo();
+        if (positionInfo == null) {
+            return result;
+        }
+        var location = positionInfo.position;
+        if (location == null) {
+            return result;
+        }
+        var now = Time.now();
+        var sunrise = _sunTime(Weather.getSunrise(location, now));
+        result.put(:sunriseHour, sunrise[0]);
+        result.put(:sunriseMinute, sunrise[1]);
+        var sunset = _sunTime(Weather.getSunset(location, now));
+        result.put(:sunsetHour, sunset[0]);
+        result.put(:sunsetMinute, sunset[1]);
+        return result;
+    }
+
+    private function _sunTime(moment as Time.Moment?) as Array<Number?> {
+        if (moment == null) {
+            return [null, null];
+        }
+        var info = Gregorian.info(moment, Time.FORMAT_SHORT);
+        return [info.hour, info.min];
     }
 
     private function _readHeartRate() as Number? {
@@ -148,7 +210,13 @@ class FortyTenView extends WatchUi.WatchFace {
             if (iconSize < 8) {
                 iconSize = 8;
             }
-            _drawWeatherIcon(dc, x, y + (height - iconSize) / 2, iconSize);
+            _drawWeatherIcon(
+                dc,
+                x,
+                y + (height - iconSize) / 2,
+                iconSize,
+                FortyTenLogic.weatherIcon(snapshot.get(:condition) as Number?)
+            );
             dc.drawText(
                 x + iconSize + 3,
                 y + height / 2,
@@ -182,14 +250,78 @@ class FortyTenView extends WatchUi.WatchFace {
         }
     }
 
-    private function _drawWeatherIcon(dc as Dc, x as Number, y as Number, size as Number) as Void {
+    private function _drawWeatherIcon(
+        dc as Dc,
+        x as Number,
+        y as Number,
+        size as Number,
+        kind as Number
+    ) as Void {
         var cx = x + size / 2;
         var cy = y + size / 2;
         var r = size / 5;
         if (r < 1) {
             r = 1;
         }
+        if (kind == FortyTenLogic.WEATHER_ICON_SUN) {
+            dc.drawCircle(cx, cy, r);
+            _drawSunRays(dc, cx, cy, size);
+            return;
+        }
+        if (kind == FortyTenLogic.WEATHER_ICON_PARTLY_CLOUDY) {
+            dc.drawCircle(cx - r, cy - r, r);
+            _drawCloud(dc, cx + r / 2, cy + r / 2, r);
+            return;
+        }
+        if (kind == FortyTenLogic.WEATHER_ICON_CLOUDY) {
+            _drawCloud(dc, cx, cy, r);
+            return;
+        }
+        if (kind == FortyTenLogic.WEATHER_ICON_RAIN) {
+            _drawCloud(dc, cx, cy - r / 2, r);
+            dc.drawLine(cx - r, cy + r, cx - r - 1, cy + r * 2);
+            dc.drawLine(cx + r, cy + r, cx + r - 1, cy + r * 2);
+            return;
+        }
+        if (kind == FortyTenLogic.WEATHER_ICON_SNOW) {
+            _drawCloud(dc, cx, cy - r / 2, r);
+            var flakeY = cy + r;
+            dc.drawLine(cx - r - 1, flakeY, cx - r + 1, flakeY);
+            dc.drawLine(cx - r, flakeY - 1, cx - r, flakeY + 1);
+            dc.drawLine(cx + r - 1, flakeY, cx + r + 1, flakeY);
+            dc.drawLine(cx + r, flakeY - 1, cx + r, flakeY + 1);
+            return;
+        }
+        if (kind == FortyTenLogic.WEATHER_ICON_STORM) {
+            _drawCloud(dc, cx, cy - r / 2, r);
+            dc.drawLine(cx + 1, cy + r, cx - 1, cy + r + r / 2);
+            dc.drawLine(cx - 1, cy + r + r / 2, cx + 1, cy + r + r / 2);
+            dc.drawLine(cx + 1, cy + r + r / 2, cx - 1, cy + r * 2);
+            return;
+        }
+        if (kind == FortyTenLogic.WEATHER_ICON_WIND) {
+            var half = size / 2 - 1;
+            dc.drawLine(cx - half, cy - r, cx + half / 2, cy - r);
+            dc.drawLine(cx - half / 2, cy, cx + half, cy);
+            dc.drawLine(cx - half, cy + r, cx + half / 2, cy + r);
+            return;
+        }
+        if (kind == FortyTenLogic.WEATHER_ICON_FOG) {
+            var half = size / 2 - 1;
+            dc.drawLine(cx - half, cy - r, cx + half, cy - r);
+            dc.drawLine(cx - half, cy, cx + half / 2, cy);
+            dc.drawLine(cx - half / 2, cy + r, cx + half, cy + r);
+            return;
+        }
         dc.drawCircle(cx, cy, r);
+    }
+
+    private function _drawSunRays(
+        dc as Dc,
+        cx as Number,
+        cy as Number,
+        size as Number
+    ) as Void {
         var inner = size / 2 - 1;
         var ray = size / 6;
         if (ray < 1) {
@@ -201,6 +333,12 @@ class FortyTenView extends WatchUi.WatchFace {
             dc.drawLine(cx - inner, cy, cx - inner + ray, cy);
             dc.drawLine(cx + inner, cy, cx + inner - ray, cy);
         }
+    }
+
+    private function _drawCloud(dc as Dc, cx as Number, cy as Number, r as Number) as Void {
+        dc.drawCircle(cx - r, cy, r);
+        dc.drawCircle(cx + r, cy, r);
+        dc.drawCircle(cx, cy - r / 2, r);
     }
 
     private function _drawGoalRing(

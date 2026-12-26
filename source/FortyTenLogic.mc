@@ -1,5 +1,6 @@
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.Weather;
 
 // Pure logic: no WatchUi or Dc imports so every rule is unit-testable.
 module FortyTenLogic {
@@ -37,7 +38,35 @@ module FortyTenLogic {
     const PLACEHOLDER_TIME = "--:--";
     const PLACEHOLDER_PERCENT = "--%";
 
+    const WEATHER_ICON_GENERIC = 0;
+    const WEATHER_ICON_SUN = 1;
+    const WEATHER_ICON_PARTLY_CLOUDY = 2;
+    const WEATHER_ICON_CLOUDY = 3;
+    const WEATHER_ICON_RAIN = 4;
+    const WEATHER_ICON_SNOW = 5;
+    const WEATHER_ICON_STORM = 6;
+    const WEATHER_ICON_WIND = 7;
+    const WEATHER_ICON_FOG = 8;
+
     const _WEEKDAYS = ["", "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+    // Indexed by Weather.CONDITION_* value (0..53).
+    const _WEATHER_ICONS = [
+        WEATHER_ICON_SUN, WEATHER_ICON_PARTLY_CLOUDY, WEATHER_ICON_CLOUDY, WEATHER_ICON_RAIN,
+        WEATHER_ICON_SNOW, WEATHER_ICON_WIND, WEATHER_ICON_STORM, WEATHER_ICON_SNOW,
+        WEATHER_ICON_FOG, WEATHER_ICON_FOG, WEATHER_ICON_SNOW, WEATHER_ICON_RAIN,
+        WEATHER_ICON_STORM, WEATHER_ICON_GENERIC, WEATHER_ICON_RAIN, WEATHER_ICON_RAIN,
+        WEATHER_ICON_SNOW, WEATHER_ICON_SNOW, WEATHER_ICON_RAIN, WEATHER_ICON_RAIN,
+        WEATHER_ICON_CLOUDY, WEATHER_ICON_RAIN, WEATHER_ICON_PARTLY_CLOUDY, WEATHER_ICON_PARTLY_CLOUDY,
+        WEATHER_ICON_RAIN, WEATHER_ICON_RAIN, WEATHER_ICON_RAIN, WEATHER_ICON_RAIN,
+        WEATHER_ICON_STORM, WEATHER_ICON_FOG, WEATHER_ICON_FOG, WEATHER_ICON_RAIN,
+        WEATHER_ICON_STORM, WEATHER_ICON_FOG, WEATHER_ICON_SNOW, WEATHER_ICON_FOG,
+        WEATHER_ICON_STORM, WEATHER_ICON_FOG, WEATHER_ICON_FOG, WEATHER_ICON_FOG,
+        WEATHER_ICON_SUN, WEATHER_ICON_STORM, WEATHER_ICON_STORM, WEATHER_ICON_SNOW,
+        WEATHER_ICON_RAIN, WEATHER_ICON_RAIN, WEATHER_ICON_SNOW, WEATHER_ICON_RAIN,
+        WEATHER_ICON_SNOW, WEATHER_ICON_RAIN, WEATHER_ICON_SNOW, WEATHER_ICON_SNOW,
+        WEATHER_ICON_PARTLY_CLOUDY, WEATHER_ICON_GENERIC
+    ];
 
     function defaultFields() as Array<Number> {
         return [
@@ -171,6 +200,17 @@ module FortyTenLogic {
         }
         var rounded = Math.round(tempC).toNumber();
         return Lang.format("$1$°", [rounded.format("%d")]);
+    }
+
+    function weatherIcon(condition as Number?) as Number {
+        if (condition == null) {
+            return WEATHER_ICON_GENERIC;
+        }
+        var c = condition as Number;
+        if (c < 0 || c >= _WEATHER_ICONS.size()) {
+            return WEATHER_ICON_GENERIC;
+        }
+        return _WEATHER_ICONS[c] as Number;
     }
 
     function goalProgress(steps as Number?, goal as Number?) as Float {
