@@ -17,6 +17,8 @@ class FortyTenView extends WatchUi.WatchFace {
     private var _ink as Number = Graphics.COLOR_WHITE;
     private var _background as Number = Graphics.COLOR_BLACK;
     private var _timeFont as FontResource;
+    private var _dataCache as Dictionary? = null;
+    private var _cacheKey as Number? = null;
 
     function initialize() {
         WatchFace.initialize();
@@ -44,13 +46,12 @@ class FortyTenView extends WatchUi.WatchFace {
     }
 
     private function _readSnapshot() as Dictionary {
+        var now = Time.now();
         var clock = System.getClockTime();
-        var date = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var info = ActivityMonitor.getInfo();
+        var date = Gregorian.info(now, Time.FORMAT_SHORT);
+        var data = _readCachedData(now.value() / 60, _needsSun());
         var stats = System.getSystemStats();
         var deviceSettings = System.getDeviceSettings();
-        var weather = _readWeather();
-        var sun = _readSunTimes();
         return {
             :hour => clock.hour,
             :minute => clock.min,
@@ -58,13 +59,46 @@ class FortyTenView extends WatchUi.WatchFace {
             :dayOfWeek => date.day_of_week as Number,
             :day => date.day,
             :month => date.month as Number,
+            :steps => data.get(:steps),
+            :goal => data.get(:goal),
+            :heartRate => data.get(:heartRate),
+            :battery => stats.battery,
+            :batteryDays => stats.batteryInDays,
+            :calories => data.get(:calories),
+            :notifications => deviceSettings.notificationCount,
+            :temperature => data.get(:temperature),
+            :condition => data.get(:condition),
+            :sunriseHour => data.get(:sunriseHour),
+            :sunriseMinute => data.get(:sunriseMinute),
+            :sunsetHour => data.get(:sunsetHour),
+            :sunsetMinute => data.get(:sunsetMinute)
+        };
+    }
+
+    private function _needsSun() as Boolean {
+        for (var i = 0; i < _fields.size(); i++) {
+            var field = _fields[i];
+            if (field == FortyTenLogic.FIELD_SUNRISE || field == FortyTenLogic.FIELD_SUNSET) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Cached per minute; cleared on wrist raise and refreshed on minute ticks.
+    private function _readCachedData(minute as Number, needsSun as Boolean) as Dictionary {
+        var key = FortyTenLogic.dataCacheKey(minute, needsSun);
+        if (!FortyTenLogic.shouldRefreshCache(_cacheKey, key)) {
+            return _dataCache as Dictionary;
+        }
+        var info = ActivityMonitor.getInfo();
+        var weather = _readWeather();
+        var sun = _readSunTimes(needsSun);
+        var data = {
             :steps => info.steps,
             :goal => info.stepGoal,
             :heartRate => _readHeartRate(),
-            :battery => stats.battery,
-            :batteryDays => stats.batteryInDays,
             :calories => info.calories,
-            :notifications => deviceSettings.notificationCount,
             :temperature => weather.get(:temperature),
             :condition => weather.get(:condition),
             :sunriseHour => sun.get(:sunriseHour),
@@ -72,6 +106,9 @@ class FortyTenView extends WatchUi.WatchFace {
             :sunsetHour => sun.get(:sunsetHour),
             :sunsetMinute => sun.get(:sunsetMinute)
         };
+        _cacheKey = key;
+        _dataCache = data;
+        return data;
     }
 
     private function _readWeather() as Dictionary {
@@ -82,21 +119,13 @@ class FortyTenView extends WatchUi.WatchFace {
         return {:temperature => conditions.temperature, :condition => conditions.condition};
     }
 
-    private function _readSunTimes() as Dictionary {
+    private function _readSunTimes(needed as Boolean) as Dictionary {
         var result = {
             :sunriseHour => null,
             :sunriseMinute => null,
             :sunsetHour => null,
             :sunsetMinute => null
         };
-        var needed = false;
-        for (var i = 0; i < _fields.size(); i++) {
-            var field = _fields[i];
-            if (field == FortyTenLogic.FIELD_SUNRISE || field == FortyTenLogic.FIELD_SUNSET) {
-                needed = true;
-                break;
-            }
-        }
         if (!needed) {
             return result;
         }
@@ -438,8 +467,12 @@ class FortyTenView extends WatchUi.WatchFace {
     }
 
     function onEnterSleep() as Void {
+        // No timers or animations are started; Low Power redraws arrive once per minute.
     }
 
     function onExitSleep() as Void {
+        _cacheKey = null;
+        _readCachedData(Time.now().value() / 60, _needsSun());
+        WatchUi.requestUpdate();
     }
 }

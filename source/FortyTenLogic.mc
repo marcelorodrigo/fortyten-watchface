@@ -159,6 +159,14 @@ module FortyTenLogic {
         return false;
     }
 
+    function dataCacheKey(minute as Number, needsSun as Boolean) as Number {
+        return minute * 2 + (needsSun ? 1 : 0);
+    }
+
+    function shouldRefreshCache(cachedKey as Number?, currentKey as Number) as Boolean {
+        return cachedKey != currentKey;
+    }
+
     function formatDate(dayOfWeek as Number?, day as Number?, month as Number?) as String {
         if (dayOfWeek == null || day == null || month == null ||
             dayOfWeek < 1 || dayOfWeek > 7 ||

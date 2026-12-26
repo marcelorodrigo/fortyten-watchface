@@ -293,6 +293,19 @@ function testFormatSeconds(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function testDataCache(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FortyTenLogic.dataCacheKey(100, false), 200);
+    Test.assertEqual(FortyTenLogic.dataCacheKey(100, true), 201);
+    Test.assert(
+        FortyTenLogic.dataCacheKey(100, false) != FortyTenLogic.dataCacheKey(101, false)
+    );
+    Test.assertEqual(FortyTenLogic.shouldRefreshCache(null, 200), true);
+    Test.assertEqual(FortyTenLogic.shouldRefreshCache(200, 200), false);
+    Test.assertEqual(FortyTenLogic.shouldRefreshCache(200, 201), true);
+    return true;
+}
+
+(:test)
 function testSecondsBox(logger as Test.Logger) as Boolean {
     var width = 176;
     var height = 176;
