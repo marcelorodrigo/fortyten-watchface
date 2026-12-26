@@ -83,13 +83,24 @@ class FortyTenView extends WatchUi.WatchFace {
         var height = box.get(:height) as Number;
 
         if (slot == FortyTenLogic.SLOT_CENTRE) {
-            dc.drawText(
-                x + width / 2,
-                y + height / 2,
-                _timeFont,
-                FortyTenLogic.formatField(field, snapshot),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
-            );
+            var timeText = FortyTenLogic.formatField(field, snapshot);
+            if (field == FortyTenLogic.FIELD_TIME && timeText != FortyTenLogic.PLACEHOLDER_TIME) {
+                dc.drawText(
+                    x + width / 2,
+                    y + height / 2,
+                    _timeFont,
+                    timeText,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+                );
+            } else {
+                dc.drawText(
+                    x + width / 2,
+                    y + height / 2,
+                    Graphics.FONT_NUMBER_HOT,
+                    timeText,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+                );
+            }
             return;
         }
 
