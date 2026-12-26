@@ -19,6 +19,18 @@ module FortyTenLogic {
     const FIELD_TEMPERATURE = 4;
     const FIELD_TIME = 5;
     const FIELD_GOAL_RING = 6;
+    const FIELD_BATTERY_PERCENT = 7;
+    const FIELD_BATTERY_DAYS = 8;
+    const FIELD_SUNRISE = 9;
+    const FIELD_SUNSET = 10;
+    const FIELD_CALORIES = 11;
+    const FIELD_NOTIFICATIONS = 12;
+
+    const SETTING_TOP_LEFT_1 = "slotTopLeft1";
+    const SETTING_TOP_LEFT_2 = "slotTopLeft2";
+    const SETTING_BOTTOM_LEFT = "slotBottomLeft";
+    const SETTING_BOTTOM_RIGHT = "slotBottomRight";
+    const SETTING_SUB_WINDOW = "slotSubWindow";
 
     const PLACEHOLDER = "--";
     const PLACEHOLDER_TEMPERATURE = "--°";
@@ -36,6 +48,66 @@ module FortyTenLogic {
             FIELD_HEART_RATE,
             FIELD_GOAL_RING
         ];
+    }
+
+    function resolveFields(settings as Dictionary) as Array<Number> {
+        var defaults = defaultFields();
+        return [
+            _resolveField(
+                settings,
+                SETTING_TOP_LEFT_1,
+                defaults[SLOT_TOP_LEFT_1] as Number,
+                false
+            ),
+            _resolveField(
+                settings,
+                SETTING_TOP_LEFT_2,
+                defaults[SLOT_TOP_LEFT_2] as Number,
+                false
+            ),
+            defaults[SLOT_CENTRE] as Number,
+            _resolveField(
+                settings,
+                SETTING_BOTTOM_LEFT,
+                defaults[SLOT_BOTTOM_LEFT] as Number,
+                false
+            ),
+            _resolveField(
+                settings,
+                SETTING_BOTTOM_RIGHT,
+                defaults[SLOT_BOTTOM_RIGHT] as Number,
+                false
+            ),
+            _resolveField(
+                settings,
+                SETTING_SUB_WINDOW,
+                defaults[SLOT_SUB_WINDOW] as Number,
+                true
+            )
+        ];
+    }
+
+    function _resolveField(
+        settings as Dictionary,
+        key as String,
+        defaultField as Number,
+        allowGoalRing as Boolean
+    ) as Number {
+        var value = settings.get(key);
+        if (!(value instanceof Number)) {
+            return defaultField;
+        }
+        var field = value as Number;
+        if (field < FIELD_BLANK || field > FIELD_NOTIFICATIONS) {
+            return defaultField;
+        }
+        if (field == FIELD_TIME) {
+            return defaultField;
+        }
+        if (field == FIELD_GOAL_RING && !allowGoalRing) {
+            return defaultField;
+        }
+        return field;
     }
 
     function formatDate(dayOfWeek as Number?, day as Number?, month as Number?) as String {
@@ -68,6 +140,36 @@ module FortyTenLogic {
             return PLACEHOLDER;
         }
         return heartRate.format("%d");
+    }
+
+    function formatBatteryPercent(battery as Numeric?) as String {
+        if (battery == null || battery < 0 || battery > 100) {
+            return PLACEHOLDER_PERCENT;
+        }
+        var percent = Math.round(battery).toNumber();
+        return Lang.format("$1$%", [percent.format("%d")]);
+    }
+
+    function formatBatteryDays(days as Numeric?) as String {
+        if (days == null || days < 0) {
+            return PLACEHOLDER;
+        }
+        var rounded = Math.round(days).toNumber();
+        return Lang.format("$1$d", [rounded.format("%d")]);
+    }
+
+    function formatCalories(calories as Number?) as String {
+        if (calories == null || calories < 0) {
+            return PLACEHOLDER;
+        }
+        return calories.format("%d");
+    }
+
+    function formatNotificationCount(count as Number?) as String {
+        if (count == null || count < 0) {
+            return PLACEHOLDER;
+        }
+        return count.format("%d");
     }
 
     function formatTemperature(tempC as Numeric?) as String {
@@ -127,6 +229,30 @@ module FortyTenLogic {
             return formatGoalPercent(
                 snapshot.get(:steps) as Number?,
                 snapshot.get(:goal) as Number?
+            );
+        }
+        if (field == FIELD_BATTERY_PERCENT) {
+            return formatBatteryPercent(snapshot.get(:battery) as Numeric?);
+        }
+        if (field == FIELD_BATTERY_DAYS) {
+            return formatBatteryDays(snapshot.get(:batteryDays) as Numeric?);
+        }
+        if (field == FIELD_CALORIES) {
+            return formatCalories(snapshot.get(:calories) as Number?);
+        }
+        if (field == FIELD_NOTIFICATIONS) {
+            return formatNotificationCount(snapshot.get(:notifications) as Number?);
+        }
+        if (field == FIELD_SUNRISE) {
+            return formatTime(
+                snapshot.get(:sunriseHour) as Number?,
+                snapshot.get(:sunriseMinute) as Number?
+            );
+        }
+        if (field == FIELD_SUNSET) {
+            return formatTime(
+                snapshot.get(:sunsetHour) as Number?,
+                snapshot.get(:sunsetMinute) as Number?
             );
         }
         return PLACEHOLDER;

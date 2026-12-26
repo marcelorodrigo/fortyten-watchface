@@ -1,4 +1,5 @@
 import Toybox.ActivityMonitor;
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -40,6 +41,8 @@ class FortyTenView extends WatchUi.WatchFace {
         var clock = System.getClockTime();
         var date = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var info = ActivityMonitor.getInfo();
+        var stats = System.getSystemStats();
+        var deviceSettings = System.getDeviceSettings();
         return {
             :hour => clock.hour,
             :minute => clock.min,
@@ -49,7 +52,11 @@ class FortyTenView extends WatchUi.WatchFace {
             :month => date.month as Number,
             :steps => info.steps,
             :goal => info.stepGoal,
-            :heartRate => _readHeartRate()
+            :heartRate => _readHeartRate(),
+            :battery => stats.battery,
+            :batteryDays => stats.batteryInDays,
+            :calories => info.calories,
+            :notifications => deviceSettings.notificationCount
         };
     }
 
@@ -66,7 +73,33 @@ class FortyTenView extends WatchUi.WatchFace {
         return null;
     }
 
+    private function _readSettings() as Dictionary {
+        var settings = {};
+        settings.put(
+            FortyTenLogic.SETTING_TOP_LEFT_1,
+            Application.Properties.getValue(FortyTenLogic.SETTING_TOP_LEFT_1)
+        );
+        settings.put(
+            FortyTenLogic.SETTING_TOP_LEFT_2,
+            Application.Properties.getValue(FortyTenLogic.SETTING_TOP_LEFT_2)
+        );
+        settings.put(
+            FortyTenLogic.SETTING_BOTTOM_LEFT,
+            Application.Properties.getValue(FortyTenLogic.SETTING_BOTTOM_LEFT)
+        );
+        settings.put(
+            FortyTenLogic.SETTING_BOTTOM_RIGHT,
+            Application.Properties.getValue(FortyTenLogic.SETTING_BOTTOM_RIGHT)
+        );
+        settings.put(
+            FortyTenLogic.SETTING_SUB_WINDOW,
+            Application.Properties.getValue(FortyTenLogic.SETTING_SUB_WINDOW)
+        );
+        return settings;
+    }
+
     function onUpdate(dc as Dc) as Void {
+        _fields = FortyTenLogic.resolveFields(_readSettings());
         var snapshot = _readSnapshot();
         dc.setColor(_ink, _background);
         dc.clear();
